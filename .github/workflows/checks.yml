@@ -37,3 +37,26 @@ jobs:
         run: |
           uv build
           make codex-plugin claude-plugin marketplace
+      - name: Verify fresh private Setup (network, no provider calls)
+        shell: bash
+        run: |
+          set -euo pipefail
+          lens_smoke="$RUNNER_TEMP/lens-bootstrap"
+          mkdir -m 700 "$lens_smoke" "$lens_smoke/user" "$lens_smoke/os-tools"
+          for tool in dirname uname mkdir stat id mktemp rm rmdir mv chmod curl tar gzip shasum sha256sum awk env sh; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              ln -s "$(command -v "$tool")" "$lens_smoke/os-tools/$tool"
+            fi
+          done
+          test ! -e "$lens_smoke/os-tools/uv"
+          test ! -e "$lens_smoke/os-tools/python3"
+          lens_setup="$PWD/dist/marketplace/plugins/project-images/skills/project-images-setup/scripts/setup.sh"
+          for attempt in 1 2; do
+            env -i HOME="$lens_smoke/user" PATH="$lens_smoke/os-tools" LANG=C \
+              /bin/sh "$lens_setup" --home "$lens_smoke/runtime"
+          done
+          lens_launcher="$lens_smoke/runtime/bin/openai-tools"
+          env -i HOME="$lens_smoke/user" PATH="$lens_smoke/os-tools" "$lens_launcher" --version
+          env -i HOME="$lens_smoke/user" PATH="$lens_smoke/os-tools" "$lens_launcher" doctor --output-dir "$lens_smoke/artwork"
+          env -i HOME="$lens_smoke/user" PATH="$lens_smoke/os-tools" "$lens_launcher" image generate \
+            --prompt 'A luminous brass observatory above an indigo sea' --dry-run --output-dir "$lens_smoke/artwork"

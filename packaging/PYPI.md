@@ -9,17 +9,18 @@ credits, including Anthropic billing, are separate.
 The Python import is `openai_tools`; the command is `openai-tools`. Run
 `openai-tools --help` for commands. API requests may incur provider charges.
 
-Dreaming Lens v0.1.0 is published by Dreaming Computers under the
+Dreaming Lens v0.1.1 is published by Dreaming Computers under the
 [MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE),
 copyright 2026 Dreaming Computers.
 [Source and releases](https://github.com/gateway/dreaming-lens).
 
 For agent use, install the [Claude Code](https://github.com/gateway/dreaming-lens/blob/main/packaging/claude/README.md)
 or [Codex](https://github.com/gateway/dreaming-lens/blob/main/packaging/codex/README.md)
-plugin. You need [uv](https://docs.astral.sh/uv/getting-started/installation/).
-Invoke `project-images-setup` explicitly; it installs the bundled runtime wheel
-and hash-pinned requirements in a private environment. No manual clone, build or
-Python environment is needed for plugin users.
+plugin, then invoke `project-images-setup` explicitly. Setup automatically downloads
+pinned, checksum-verified private uv, managed Python 3.11 and hash-pinned
+requirements, then installs the bundled runtime wheel in its own private folder.
+First use needs internet access to GitHub and PyPI. Plugin users need no manual
+tool installation, clone, build, Python environment or PATH changes.
 
 Python users can install a release wheel into their chosen Python environment.
 Python 3.11+ and POSIX process/file-lock support are required; Windows CLI is

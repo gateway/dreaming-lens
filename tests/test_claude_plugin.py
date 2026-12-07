@@ -28,7 +28,7 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
     assert catalog["name"] == "openai-tools-local"
     assert catalog["owner"]["name"]
     assert manifest["name"] == entry["name"] == "project-images"
-    assert manifest["version"] == "0.1.0"
+    assert manifest["version"] == "0.1.1"
     assert plugin.resolve().is_relative_to(destination.resolve())
     resources = {
         p.relative_to(ROOT).as_posix(): p
@@ -46,7 +46,7 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
         "plugins/project-images/LICENSE",
         "plugins/project-images/skills/project-images/.project-images-owned.json",
         "plugins/project-images/skills/project-images-setup/.project-images-owned.json",
-        "plugins/project-images/runtime/openai_tools_images-0.1.0-py3-none-any.whl",
+        "plugins/project-images/runtime/openai_tools_images-0.1.1-py3-none-any.whl",
         "plugins/project-images/runtime/requirements.txt",
         "plugins/project-images/runtime/manifest.json",
     } | {"plugins/project-images/" + name for name in resources}

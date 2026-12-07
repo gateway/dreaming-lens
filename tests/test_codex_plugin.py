@@ -45,7 +45,7 @@ def test_candidate_is_self_contained_and_preserves_canonical_resources(tmp_path)
         "plugins/project-images/LICENSE",
         "plugins/project-images/skills/project-images/.project-images-owned.json",
         "plugins/project-images/skills/project-images-setup/.project-images-owned.json",
-        "plugins/project-images/runtime/openai_tools_images-0.1.0-py3-none-any.whl",
+        "plugins/project-images/runtime/openai_tools_images-0.1.1-py3-none-any.whl",
         "plugins/project-images/runtime/requirements.txt",
         "plugins/project-images/runtime/manifest.json",
     } | {"plugins/project-images/" + name for name in resources}
@@ -89,6 +89,6 @@ def test_shared_marketplace_supports_both_native_hosts(tmp_path):
     runtime = plugin / "runtime"
     manifest = json.loads((runtime / "manifest.json").read_text())
     assert set(manifest["files"]) == {
-        "openai_tools_images-0.1.0-py3-none-any.whl",
+        "openai_tools_images-0.1.1-py3-none-any.whl",
         "requirements.txt",
     }

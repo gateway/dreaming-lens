@@ -3,6 +3,7 @@ CODEX_PLUGIN_DIR ?= dist/codex
 CLAUDE_PLUGIN_DIR ?= dist/claude
 CHECK_SCRIPTS = scripts/sync_skills.py scripts/build_plugins.py skills/project-images-setup/scripts/setup.py $(wildcard scripts/publication/*.py scripts/publication_gate.py)
 check:
+	uv run --no-sync shellcheck skills/project-images-setup/scripts/setup.sh
 	uv run --no-sync ruff check src tests $(CHECK_SCRIPTS)
 	uv run --no-sync ruff format --check src tests $(CHECK_SCRIPTS)
 	uv run --no-sync mypy

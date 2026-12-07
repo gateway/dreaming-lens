@@ -29,7 +29,7 @@ class _ArgumentParser(argparse.ArgumentParser):
 
 def _parser() -> _ArgumentParser:
     parser = _ArgumentParser(prog="openai-tools")
-    parser.add_argument("--version", action="version", version="openai-tools 0.1.0")
+    parser.add_argument("--version", action="version", version="openai-tools 0.1.1")
     commands = parser.add_subparsers(dest="resource", required=True)
     configuration.add_parser(commands)
     credential_commands.add_parser(commands)

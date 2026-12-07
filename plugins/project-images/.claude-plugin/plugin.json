@@ -5,7 +5,7 @@
     "email": "info@DreamingComputers.com",
     "url": "https://DreamingComputers.com"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Create and edit images from natural-language requests. Use GPT Image 2.6 Flare for fast iteration or Sunburst for detailed visual work. Make product shots and campaign visuals, edit reference images with optional masks, choose aspect ratios and sizes up to 4K with direct image requests, and keep PNG, JPEG or WebP originals. Requires your own OpenAI API key and API credits.",
   "homepage": "https://DreamingComputers.com",
   "displayName": "Dreaming Lens",

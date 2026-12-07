@@ -15,23 +15,25 @@ media and state paths.
 1. Discover `openai-tools` on PATH and the standard managed launcher
    `$HOME/.local/share/dreaming-lens/bin/openai-tools`. For an existing executable,
    check `--version`, `image generate --help`, `sessions --help`, `keys --help`
-   and keyless `doctor`. This bundle expects version 0.1.0 and those commands.
+   and keyless `doctor`. This bundle expects version 0.1.1 and those commands.
    Reuse a compatible installation when requested; preserve its reported state
    paths. A version string alone does not establish capability or byte identity.
-2. To install the bundled runtime, locate this skill's `scripts/setup.py` in the
+2. To install the bundled runtime, locate this skill's `scripts/setup.sh` in the
    installed plugin and run:
 
    ```sh
-   uv run --no-project --no-config --no-env-file --python 3.11 /absolute/installed-plugin/skills/project-images-setup/scripts/setup.py
+   sh "/absolute/installed-plugin/skills/project-images-setup/scripts/setup.sh"
    ```
 
-   Resolve that path yourself from the loaded skill, including spaces; the user
-   need not copy paths or edit PATH. If `uv` is missing, give the short supported
-   [uv installation link](https://docs.astral.sh/uv/getting-started/installation/)
-   and stop before installation. This explicit step may download Python 3.11 and
-   hash-pinned dependencies from PyPI. It installs the bundled wheel rather than
-   looking up a similarly named package. No global Python packages are changed.
-   `--home /absolute/lens-install` chooses another dedicated installation home.
+   Resolve and quote that path yourself, including spaces. Setup automatically
+   prepares pinned, checksum-verified official uv, managed Python 3.11 and
+   hash-pinned dependencies in a private application directory. The user needs
+   no uv/Python installation or PATH changes. First use needs internet to GitHub
+   and PyPI. Supported systems are macOS and glibc Linux, on Intel/ARM 64-bit,
+   with standard shell, curl, tar/gzip and a SHA-256 utility. Unsupported systems or
+   failed downloads stop with a clear error; retain existing installations.
+   Setup installs the bundled wheel and changes no global Python packages.
+   `--home /absolute/lens-install` chooses another dedicated private directory.
 
 3. Read the returned executable path and run its `--version`, help checks above
    and `doctor --output-dir /absolute/artwork`. Use that absolute launcher for

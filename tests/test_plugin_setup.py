@@ -22,7 +22,7 @@ sys.dont_write_bytecode = previous_bytecode
 
 def write_bundle(runtime, content=b"offline wheel fixture"):
     runtime.mkdir(exist_ok=True)
-    wheel = runtime / "openai_tools_images-0.1.0-py3-none-any.whl"
+    wheel = runtime / "openai_tools_images-0.1.1-py3-none-any.whl"
     wheel.write_bytes(content)
     (runtime / "requirements.txt").write_text("offline-fixture==1\n")
     files = {p.name: setup.checksum(p) for p in (wheel, runtime / "requirements.txt")}
@@ -166,3 +166,27 @@ def test_subprocess_failure_does_not_expose_output_or_credentials(monkeypatch):
     with pytest.raises(ValueError, match="Runtime setup command failed") as error:
         setup.run(["uv", "venv"], {})
     assert "private" not in str(error.value)
+
+
+def test_new_runtime_failure_keeps_old_launcher_worker_and_state(installation, monkeypatch):
+    runtime, home, calls = installation
+    launcher = setup.install(home, runtime, "uv")
+    old_launcher = launcher.read_bytes()
+    old_runtime = home / "runtime" / setup.bundle(runtime)[0]
+    state = home / "state"
+    state.mkdir()
+    (state / "original.png").write_bytes(b"preserve")
+    write_bundle(runtime, b"new version")
+
+    def fail(arguments, environment):
+        raise ValueError("Runtime setup command failed")
+
+    monkeypatch.setattr(setup, "run", fail)
+    with pytest.raises(ValueError, match="setup command failed"):
+        setup.install(home, runtime, "uv")
+    assert launcher.read_bytes() == old_launcher
+    assert (old_runtime / ".ready").is_file()
+    assert (state / "original.png").read_bytes() == b"preserve"
+    result = subprocess.run([str(launcher), "--version"], capture_output=True, check=True)
+    assert json.loads(result.stdout)["arguments"] == ["--version"]
+    assert home.stat().st_mode & 0o777 == 0o700 and len(calls) == 4

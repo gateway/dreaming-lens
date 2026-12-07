@@ -89,6 +89,7 @@ def ensure_runtime(target: Path, identity: str, wheel: Path, requirements: Path,
             "UV_CACHE_DIR",
             "UV_OFFLINE",
             "UV_PYTHON_DOWNLOADS",
+            "UV_PYTHON_INSTALL_DIR",
         }
     }
     if not ready.is_file():
@@ -97,7 +98,10 @@ def ensure_runtime(target: Path, identity: str, wheel: Path, requirements: Path,
                 "Incomplete runtime retained. Choose another setup home or remove only "
                 "that incomplete runtime before retrying."
             )
-        run([uv, "--no-config", "venv", "--python", "3.11", str(target)], environment)
+        run(
+            [uv, "--no-config", "venv", "--managed-python", "--python", "3.11", str(target)],
+            environment,
+        )
         python = str(target / "bin/python")
         run(
             [
@@ -160,6 +164,7 @@ def install(home: Path, runtime: Path, uv: str) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, default=Path.home() / ".local/share/dreaming-lens")
+    parser.add_argument("--uv", help="Private verified uv executable supplied by setup.sh")
     args = parser.parse_args()
     try:
         if os.name != "posix" or not args.home.is_absolute():
@@ -167,11 +172,10 @@ def main() -> int:
         runtime = Path(__file__).resolve().parents[3] / "runtime"
         if args.home.resolve().is_relative_to(runtime.parent):
             raise ValueError("Setup home must be outside the plugin/cache.")
-        uv = shutil.which("uv")
+        uv = args.uv or shutil.which("uv")
         if uv is None:
             raise ValueError(
-                "Install uv from https://docs.astral.sh/uv/getting-started/installation/ "
-                "then retry setup."
+                "Run this skill's bundled setup.sh entry point to prepare private tools."
             )
         os.umask(0o077)
         launcher = install(args.home, runtime, uv)

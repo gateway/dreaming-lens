@@ -1,5 +1,5 @@
 {
-  "path": ["src", "scripts", "skills/project-images-setup/scripts"],
+  "path": ["src", "scripts", "skills/setup/scripts"],
   "format": ["python", "bash"],
   "minLines": 10,
   "minTokens": 100,

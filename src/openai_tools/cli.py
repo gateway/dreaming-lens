@@ -22,14 +22,16 @@ class _ArgumentParser(argparse.ArgumentParser):
     key_command = False
 
     def error(self, message: str) -> NoReturn:
-        if self.key_command or self.prog.startswith("openai-tools keys"):
-            message = "Invalid key command; use openai-tools keys --help. Keys are never arguments."
+        if self.key_command or self.prog.startswith("dreaming-lens keys"):
+            message = (
+                "Invalid key command; use dreaming-lens keys --help. Keys are never arguments."
+            )
         super().error(message)
 
 
 def _parser() -> _ArgumentParser:
-    parser = _ArgumentParser(prog="openai-tools")
-    parser.add_argument("--version", action="version", version="openai-tools 0.1.1")
+    parser = _ArgumentParser(prog="dreaming-lens")
+    parser.add_argument("--version", action="version", version="dreaming-lens 0.2.0")
     commands = parser.add_subparsers(dest="resource", required=True)
     configuration.add_parser(commands)
     credential_commands.add_parser(commands)

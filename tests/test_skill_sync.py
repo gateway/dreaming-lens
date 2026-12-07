@@ -139,7 +139,7 @@ def test_sync_rejects_manifest_paths_outside_skill(folders, tmp_path):
 
 
 def test_default_sync_has_no_drift_and_all_relative_links_resolve(tmp_path):
-    source = SCRIPT.parents[1] / "skills" / "project-images"
+    source = SCRIPT.parents[1] / "skills" / "create"
     destination = tmp_path / "installed"
     sync(source, destination)
     for path in source.rglob("*"):

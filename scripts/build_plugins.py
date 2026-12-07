@@ -53,8 +53,8 @@ def bundle_runtime(destination: Path) -> None:
 
 
 def build(host: str, destination: Path) -> None:
-    plugin = destination / "plugins/project-images"
-    for name in ("project-images", "project-images-setup"):
+    plugin = destination / "plugins/dreaming-lens"
+    for name in ("create", "setup"):
         sync_skill(ROOT / "skills" / name, plugin / "skills" / name)
     catalog = destination / (".agents/plugins" if host == "codex" else ".claude-plugin")
     catalog.mkdir(parents=True, exist_ok=True)
@@ -74,7 +74,7 @@ if __name__ == "__main__":
     arguments = parser.parse_args()
     if arguments.host == "both":
         build("codex", arguments.destination)
-        plugin = arguments.destination / "plugins/project-images"
+        plugin = arguments.destination / "plugins/dreaming-lens"
         for source, destination in (
             (
                 "packaging/claude/marketplace.json",

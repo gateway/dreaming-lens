@@ -25,14 +25,14 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
     entry = catalog["plugins"][0]
     plugin = destination / entry["source"]
     manifest = json.loads((plugin / ".claude-plugin/plugin.json").read_text())
-    assert catalog["name"] == "openai-tools-local"
+    assert catalog["name"] == "dreaming-lens"
     assert catalog["owner"]["name"]
-    assert manifest["name"] == entry["name"] == "project-images"
-    assert manifest["version"] == "0.1.1"
+    assert manifest["name"] == entry["name"] == "dreaming-lens"
+    assert manifest["version"] == "0.2.0"
     assert plugin.resolve().is_relative_to(destination.resolve())
     resources = {
         p.relative_to(ROOT).as_posix(): p
-        for name in ("project-images", "project-images-setup")
+        for name in ("create", "setup")
         for p in (ROOT / "skills" / name).rglob("*")
         if p.is_file()
     }
@@ -41,15 +41,15 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
     files = {p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}
     assert files == {
         ".claude-plugin/marketplace.json",
-        "plugins/project-images/.claude-plugin/plugin.json",
-        "plugins/project-images/README.md",
-        "plugins/project-images/LICENSE",
-        "plugins/project-images/skills/project-images/.project-images-owned.json",
-        "plugins/project-images/skills/project-images-setup/.project-images-owned.json",
-        "plugins/project-images/runtime/openai_tools_images-0.1.1-py3-none-any.whl",
-        "plugins/project-images/runtime/requirements.txt",
-        "plugins/project-images/runtime/manifest.json",
-    } | {"plugins/project-images/" + name for name in resources}
+        "plugins/dreaming-lens/.claude-plugin/plugin.json",
+        "plugins/dreaming-lens/README.md",
+        "plugins/dreaming-lens/LICENSE",
+        "plugins/dreaming-lens/skills/create/.project-images-owned.json",
+        "plugins/dreaming-lens/skills/setup/.project-images-owned.json",
+        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.0-py3-none-any.whl",
+        "plugins/dreaming-lens/runtime/requirements.txt",
+        "plugins/dreaming-lens/runtime/manifest.json",
+    } | {"plugins/dreaming-lens/" + name for name in resources}
     assert not any(p.is_symlink() for p in destination.rglob("*"))
 
 
@@ -58,7 +58,7 @@ def test_claude_rebuild_preserves_user_skill_and_original(tmp_path):
     assert build(destination).returncode == 0
     original = destination / "user.png"
     original.write_bytes(b"user original")
-    reference = destination / "plugins/project-images/skills/project-images/references/delivery.md"
+    reference = destination / "plugins/dreaming-lens/skills/create/references/delivery.md"
     reference.write_text("User delivery instructions\n")
     result = build(destination)
     assert result.returncode != 0

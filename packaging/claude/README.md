@@ -1,126 +1,116 @@
 # Dreaming Lens for Claude Code
 
-Turn your OpenAI API credits into cinematic artwork, product images, SVG vectors
-and animated GIFs. Create, revise and keep the original PNG, JPEG, WebP, SVG or GIF
-inside your agent. Published by **Dreaming Computers**. The plugin remains `project-images`,
-marketplace `openai-tools-local`, CLI `openai-tools` and import `openai_tools`.
+Create and edit cinematic scenes, product photos, transparent assets, SVG artwork
+and animated GIFs using your own OpenAI API key and credits. Keep the original
+PNG, JPEG, WebP, SVG or GIF. Published by **Dreaming Computers**.
 
 ## Install
 
-You need your host app and an OpenAI API key. Setup handles the runtime for you:
-no manual uv or Python installation, PATH changes or app restart.
-If you used a local preview, [replace it first](#replace-a-local-preview).
+Use **Claude Desktop → Code → a local session** on macOS. Pick a folder for your
+artwork. This is the local Claude Code experience, with access to your computer's
+runtime and secure key storage.
 
-Run in your terminal:
+1. Click **+** beside the prompt. Choose **Add plugins**, or **Plugins → Browse
+   plugins** (or **Manage plugins**, depending on your version). Some versions
+   also show **Plugins** or **Customize** in the sidebar.
+2. Add `https://github.com/gateway/dreaming-lens` as a marketplace repository,
+   then install **Dreaming Lens**. Where the browser shows **Add marketplace**,
+   choose it and enter the repository URL. If your version has no repository
+   option, use the terminal alternative below.
+3. Start a new local Code session. Type `/dreaming-lens:setup` and ask:
+   “Set up Dreaming Lens and give me the private key step.”
+
+The GitHub URL is a **marketplace repository**, not a plugin file to upload.
+Claude's account plugin browser also accepts repositories through
+**Customize → Plugins → Add → Add marketplace → Add from a repository**. That
+saves a plugin to your Claude account; account-to-Code sync requires Claude Code
+2.1.273 or later. Chat and Cowork have not been verified for Dreaming Lens's local
+runtime and key storage. Use a local Code session for this guide.
+
+### Terminal alternative
+
+With Claude Code installed, run these once in your local terminal:
 
 ```sh
 claude plugin marketplace add gateway/dreaming-lens --scope user
-claude plugin install project-images@openai-tools-local --scope user
+claude plugin install dreaming-lens@dreaming-lens --scope user
 ```
 
-Start a fresh Code session and confirm the Setup and Create skills are loaded.
-Claude Desktop's **local Code** sessions can use Code plugins, subject to
-host/version/policy. Ordinary Chat, Cowork, cloud and remote execution are outside
-this supported setup.
+User scope is shared with Claude Desktop's local Code sessions on that computer.
+Start a fresh session to load the skills. Organization policy can restrict plugins.
+See [Claude's desktop guide](https://code.claude.com/docs/en/desktop#install-plugins)
+and [plugin installation guide](https://code.claude.com/docs/en/plugins/install).
 
-## First use
+## Set up and create
 
-Invoke the setup skill and send:
+Setup automatically prepares private tools and the image runtime. You don't need
+to install Python or uv, change PATH or restart the app for Setup. First use needs
+internet access. Setup makes no image or authentication request.
 
-> /project-images:project-images-setup Set up Dreaming Lens, check the runtime and
-> tell me the local secure-key step. Keep my existing history and output paths.
+Setup supplies one resolved local terminal command ending in
+`dreaming-lens keys set`. Run it yourself; key input is hidden and stored in macOS
+Keychain or Linux Secret Service. Never paste keys into chat. Keep an existing
+configured key. Claude billing is separate from OpenAI API credits.
 
-Your agent runs the bundled `scripts/setup.sh`. It automatically downloads a
-pinned, checksum-verified private uv, managed Python 3.11 and hash-pinned
-dependencies, then installs the bundled runtime outside plugin caches. First use
-needs internet access to GitHub and PyPI. The agent resolves the launcher path
-and checks the runtime; no software installs on discovery and no app restart is
-needed.
+Choose `/dreaming-lens:create` and try:
 
-Run the fully resolved local terminal command supplied by setup, ending in
-`keys set`, yourself. Input is hidden and stored in macOS Keychain or Linux Secret
-Service. Never paste keys into chat. Existing configured keys need no replacement.
-A secure launcher can supply `OPENAI_API_KEY`; it overrides OS storage. Neither
-setup nor doctor calls the provider; doctor leaves OS storage `not_checked`.
-Presence proves neither access nor credit. Claude authentication is separate.
+> Create a cinematic 3:2 observatory on a stormy cliff, with warm brass instruments
+> and indigo clouds. Use 2K, high quality and PNG. Save the original and show it.
 
-Then ask:
+Then keep directing it: “Change the clouds to a rose-colored dawn. Keep the
+observatory, framing and settings. Save a new version.”
 
-> /project-images:project-images Create a cinematic 3:2 observatory on a stormy
-> cliff, with warm brass instruments and indigo clouds. Use 2K, high quality and
-> PNG. Save the original and show it.
+Setup supports macOS and glibc Linux on Intel/ARM64. Windows is unsupported.
+Linux secure key storage remains unverified. Model access and available credit
+remain unknown until checked separately. Previews and downloads depend on the
+host; the original file is retained.
 
-Setup supports macOS and glibc Linux on Intel/ARM64; Windows CLI is unsupported.
-Linux execution and native key behavior remain unverified. The external managed launcher uses that installation's `state/` by
-default. Preserve existing `OPENAI_TOOLS_HOME`, jobs and ledger overrides; setup
-does not migrate prior project-relative history. Keep originals outside caches.
-Read the bundled skills for request controls, sessions, recovery and delivery.
+## Upgrade from 0.1.x
 
-## Connection and billing details
-
-Optionally, after private key entry, explicitly ask your agent: “Check my Dreaming Lens
-connection with `keys check`; explain the safe result without exposing my key.
-Do not generate an image.” The check sends one `GET https://api.openai.com/v1/models`
-with a 10-second timeout and no retries, images or inference. Success verifies
-model discovery only; image access remains unverified and balance unknown.
-A 401/403 may reflect endpoint, project or IP restrictions rather than a globally
-invalid key. Setup and discovery never run the check automatically.
-
-Images use your own OpenAI API credits. Anthropic host billing is separate and
-does not pay for OpenAI images.
-
-### Replace a local preview
-
-The release deliberately retains the preview's `project-images` plugin and
-`openai-tools-local` marketplace IDs. Before running the GitHub install commands
-above, remove the old plugin registration and marketplace source:
+This one-time name change replaces the old registration. In your local terminal:
 
 ```sh
 claude plugin uninstall project-images@openai-tools-local --scope user --keep-data
 claude plugin marketplace remove openai-tools-local
+claude plugin marketplace add gateway/dreaming-lens --scope user
+claude plugin install dreaming-lens@dreaming-lens --scope user
 ```
 
-This preserves the external runtime, originals, history and shared OS key. If you
-installed the preview at project or local scope, use that scope for uninstall.
-Then add GitHub using the commands above; do not rename or install a duplicate.
+If the old plugin was installed at project or local scope, use that scope for
+uninstall. If the old registration is absent, skip its uninstall/remove commands.
+Start a new local Code session and run `/dreaming-lens:setup` to upgrade the runtime.
+Keep the existing key, artwork, history and output locations. The external runtime
+and old running workers survive plugin removal. Setup preserves those paths and
+refuses customized launchers; it does not merge separate histories.
+If you previously uploaded a copy to your Claude account, remove that old copy in
+**Customize → Plugins** too so it cannot sync back as a duplicate.
 
-## Refresh and remove
+## Update or remove
 
-Refresh the GitHub marketplace and installed plugin, then start a fresh context
-and verify the loaded resources:
+For later updates, run:
 
 ```sh
-claude plugin marketplace update openai-tools-local
-claude plugin update project-images@openai-tools-local --scope user
-claude plugin list --json
+claude plugin marketplace update dreaming-lens
+claude plugin update dreaming-lens@dreaming-lens --scope user
 ```
 
-Invoke Setup explicitly for the new bundled runtime. Updating the marketplace
-alone does not establish that the installed plugin and runtime were refreshed.
-Old runtime environments remain available to active workers. Uninstall deliberately:
+Start a fresh local session and invoke Setup explicitly for the new runtime.
+If your host still shows old skills, follow its plugin refresh instructions.
+Uninstall with:
 
 ```sh
-claude plugin uninstall project-images@openai-tools-local --scope user --keep-data
-claude plugin marketplace remove openai-tools-local
+claude plugin uninstall dreaming-lens@dreaming-lens --scope user --keep-data
+claude plugin marketplace remove dreaming-lens
 ```
 
-The external runtime, media, history, ledger and shared OS key remain. Their
-removal is separate after workers finish.
+Your external runtime, stored key, artwork and history remain. Their removal is a
+separate deliberate action after workers finish.
 
-Image-reading tool intake is separate from user-facing display. Terminal Markdown
-is no original download. Report exact file path/format/dimensions/bytes/SHA-256;
-on a remote machine use a real host transfer or report delivery unavailable.
-Native Claude rendering has been exercised. Attachments, SVG/GIF display,
-autonomous routing and live-provider creative quality still depend on the host
-and workflow; offline fixtures do not establish them.
+[Creative briefs and controls](https://github.com/gateway/dreaming-lens#readme) ·
+[MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE) · © 2026 Dreaming Computers
 
-Dreaming Lens v0.1.1: [source and releases](https://github.com/gateway/dreaming-lens),
-[MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE),
-copyright 2026 Dreaming Computers. macOS arm64 offline workflows have been
-exercised; release CI and exact public-install verification are pending.
-
-[Official Code plugins](https://code.claude.com/docs/en/plugins/overview).
 [DreamingComputers.com](https://DreamingComputers.com) ·
 [@dreamingcomputers](https://www.instagram.com/dreamingcomputers/) ·
-[info@DreamingComputers.com](mailto:info@DreamingComputers.com).
-Send sanitized versions/reproduction steps for support, never keys/private media.
+[info@DreamingComputers.com](mailto:info@DreamingComputers.com)
+
+For support, send versions and a synthetic reproduction, never keys or private media.

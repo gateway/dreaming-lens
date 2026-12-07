@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "skills/project-images-setup/scripts/setup.py"
+SCRIPT = ROOT / "skills/setup/scripts/setup.py"
 spec = importlib.util.spec_from_file_location("plugin_setup", SCRIPT)
 setup = importlib.util.module_from_spec(spec)
 previous_bytecode = sys.dont_write_bytecode
@@ -22,7 +22,7 @@ sys.dont_write_bytecode = previous_bytecode
 
 def write_bundle(runtime, content=b"offline wheel fixture"):
     runtime.mkdir(exist_ok=True)
-    wheel = runtime / "openai_tools_images-0.1.1-py3-none-any.whl"
+    wheel = runtime / "openai_tools_images-0.2.0-py3-none-any.whl"
     wheel.write_bytes(content)
     (runtime / "requirements.txt").write_text("offline-fixture==1\n")
     files = {p.name: setup.checksum(p) for p in (wheel, runtime / "requirements.txt")}
@@ -97,7 +97,16 @@ def test_tampered_bundle_fails_before_installing_or_creating_home(installation):
 
 
 @pytest.mark.parametrize(
-    "name", [".setup.lock", "bin", "runtime", "bin/openai-tools", "bin/.launcher.sha256"]
+    "name",
+    [
+        ".setup.lock",
+        "bin",
+        "runtime",
+        "bin/openai-tools",
+        "bin/.launcher.sha256",
+        "bin/dreaming-lens",
+        "bin/.dreaming-lens.sha256",
+    ],
 )
 def test_setup_refuses_symlinks_and_preserves_outside_target(installation, tmp_path, name):
     runtime, home, calls = installation
@@ -190,3 +199,51 @@ def test_new_runtime_failure_keeps_old_launcher_worker_and_state(installation, m
     result = subprocess.run([str(launcher), "--version"], capture_output=True, check=True)
     assert json.loads(result.stdout)["arguments"] == ["--version"]
     assert home.stat().st_mode & 0o777 == 0o700 and len(calls) == 4
+
+
+def test_public_launcher_and_legacy_launcher_share_runtime_and_preserve_key(
+    installation, monkeypatch
+):
+    from openai_tools import credentials
+
+    runtime, home, calls = installation
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    stored = {(credentials.SERVICE, credentials.ACCOUNT): "synthetic-key-preservation-sentinel"}
+    reads = []
+
+    class Backend:
+        def get_password(self, service, account):
+            reads.append((service, account))
+            return stored[(service, account)]
+
+    monkeypatch.setattr(credentials, "_backend", Backend)
+    launcher = setup.install(home, runtime, "uv")
+    assert launcher.name == "dreaming-lens"
+    legacy = home / "bin/openai-tools"
+    assert legacy.read_bytes() == launcher.read_bytes()
+    assert reads == []
+    write_bundle(runtime, b"new runtime fixture")
+    assert setup.install(home, runtime, "uv") == launcher
+    assert legacy.read_bytes() == launcher.read_bytes()
+    assert reads == []
+    assert credentials.resolve_key() == "synthetic-key-preservation-sentinel"
+    assert reads == [("openai-tools", "OPENAI_API_KEY")]
+    for executable in (launcher, legacy):
+        result = subprocess.run([str(executable), "--version"], capture_output=True, check=True)
+        assert json.loads(result.stdout)["home"] == str(home / "state")
+
+
+@pytest.mark.parametrize("name", ["dreaming-lens", ".dreaming-lens.sha256"])
+def test_public_launcher_conflict_does_not_replace_legacy_install(installation, name):
+    runtime, home, calls = installation
+    setup.install(home, runtime, "uv")
+    legacy = home / "bin/openai-tools"
+    before = legacy.read_bytes()
+    conflict = home / "bin" / name
+    conflict.write_text("user customization\n")
+    write_bundle(runtime, b"new runtime fixture")
+    with pytest.raises(ValueError, match="modified launcher"):
+        setup.install(home, runtime, "uv")
+    assert conflict.read_text() == "user customization\n"
+    assert legacy.read_bytes() == before
+    assert len(calls) == 4

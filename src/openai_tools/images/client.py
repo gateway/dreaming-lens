@@ -248,7 +248,7 @@ class ImageClient:
 def _rejection_message(exc: APIStatusError, options: ImageOptions) -> str:
     if exc.status_code == 401:
         return (
-            "OpenAI rejected authentication for the image request. Run openai-tools keys check "
+            "OpenAI rejected authentication for the image request. Run dreaming-lens keys check "
             "for a non-generating connection check; review the selected key, project, endpoint "
             "permissions and IP policy. No retry was made."
         )

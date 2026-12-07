@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "openai-tools-images"
-version = "0.1.1"
+version = "0.2.0"
 description = "Dreaming Lens: direct OpenAI image workflows for Python and coding agents"
 authors = [{ name = "Dreaming Computers", email = "info@DreamingComputers.com" }]
 readme = "packaging/PYPI.md"
@@ -23,6 +23,7 @@ Repository = "https://github.com/gateway/dreaming-lens"
 Issues = "https://github.com/gateway/dreaming-lens/issues"
 
 [project.scripts]
+dreaming-lens = "openai_tools.cli:main"
 openai-tools = "openai_tools.cli:main"
 
 [dependency-groups]
@@ -36,8 +37,8 @@ include = [
     "/packaging/PYPI.md",
     "/packaging/codex",
     "/packaging/claude",
-    "/skills/project-images",
-    "/skills/project-images-setup",
+    "/skills/create",
+    "/skills/setup",
     "/scripts/sync_skills.py",
     "/scripts/build_plugins.py",
     "/uv.lock",

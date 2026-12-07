@@ -50,7 +50,7 @@ jobs:
           done
           test ! -e "$lens_smoke/os-tools/uv"
           test ! -e "$lens_smoke/os-tools/python3"
-          lens_setup="$PWD/dist/marketplace/plugins/project-images/skills/project-images-setup/scripts/setup.sh"
+          lens_setup="$PWD/dist/marketplace/plugins/dreaming-lens/skills/setup/scripts/setup.sh"
           for attempt in 1 2; do
             env -i HOME="$lens_smoke/user" PATH="$lens_smoke/os-tools" LANG=C \
               /bin/sh "$lens_setup" --home "$lens_smoke/runtime"

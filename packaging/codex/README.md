@@ -1,122 +1,102 @@
 # Dreaming Lens for Codex
 
-Turn your OpenAI API credits into cinematic artwork, product images, SVG vectors
-and animated GIFs. Create, revise and keep the original PNG, JPEG, WebP, SVG or GIF
-inside your agent. Published by **Dreaming Computers**. The plugin remains `project-images`,
-marketplace `openai-tools-local`, CLI `openai-tools` and import `openai_tools`.
+Create and edit cinematic scenes, product photos, transparent assets, SVG artwork
+and animated GIFs using your own OpenAI API key and credits. Keep the original
+PNG, JPEG, WebP, SVG or GIF. Published by **Dreaming Computers**.
 
 ## Install
 
-You need your host app and an OpenAI API key. Setup handles the runtime for you:
-no manual uv or Python installation, PATH changes or app restart.
-If you used a local preview, [replace it first](#replace-a-local-preview).
-
-Run in your terminal:
+Use Codex locally on your computer. With the Codex command available, run these
+once in your local terminal:
 
 ```sh
 codex plugin marketplace add gateway/dreaming-lens --json
-codex plugin add project-images@openai-tools-local --json
+codex plugin add dreaming-lens@dreaming-lens --json
 ```
 
-Use a fresh context and confirm the Setup and Create skills are loaded. Codex
-desktop marketplace discovery is subject to workspace trust and plugin policies.
-CLI installation alone does not establish desktop discovery or rendering.
+Then open **Plugins** in the desktop app and look for **Dreaming Lens** in your
+local marketplace. If it offers a plus button, select it. Start a new local Codex
+chat and choose `$dreaming-lens:setup`.
 
-## First use
+The GitHub repository is a **marketplace source**, not an archive upload or a listing
+in the public Plugins Directory. OpenAI documents repository marketplace setup
+through the CLI; workspace GitHub imports are a separate administrator feature.
+A newly added local source may need an app refresh or restart before the desktop
+directory shows it. If it has not appeared, use the terminal flow (`codex`, then
+`/plugins`) rather than repeatedly installing copies. Setup itself needs no restart.
+See [OpenAI's plugin packaging guide](https://developers.openai.com/plugins/build/plugins)
+and [Plugins Directory guide](https://learn.chatgpt.com/docs/plugins).
 
-Invoke the setup skill and send:
+## Set up and create
 
-> $project-images:project-images-setup Set up Dreaming Lens, check the runtime and
-> tell me the local secure-key step. Keep my existing history and output paths.
+Ask Setup: “Set up Dreaming Lens and give me the private key step.” It automatically
+prepares private tools and the image runtime. You don't need to install Python or
+uv or change PATH. First use needs internet access. Setup makes no image or
+authentication request.
 
-Your agent runs the bundled `scripts/setup.sh`. It automatically downloads a
-pinned, checksum-verified private uv, managed Python 3.11 and hash-pinned
-dependencies, then installs the bundled runtime outside plugin caches. First use
-needs internet access to GitHub and PyPI. The agent resolves the launcher path
-and checks the runtime; no software installs on discovery and no app restart is
-needed.
+Setup supplies one resolved local terminal command ending in
+`dreaming-lens keys set`. Run it yourself; key input is hidden and stored in macOS
+Keychain or Linux Secret Service. Never paste keys into chat. Keep an existing
+configured key. Codex and ChatGPT host billing is separate from OpenAI API credits.
 
-Run the fully resolved terminal command supplied by setup, ending in `keys set`,
-yourself. Input is hidden and stored in macOS Keychain or Linux Secret Service.
-Keep keys outside chat. Existing configured keys need no replacement. A secure
-launcher can supply `OPENAI_API_KEY`; it overrides OS storage. Setup/doctor make
-no provider call, and doctor leaves storage `not_checked`. Credential presence
-proves neither account access nor remaining credit. A Codex login is separate.
+Choose `$dreaming-lens:create` and try:
 
-Then ask:
+> Create a cinematic 3:2 observatory on a stormy cliff, with warm brass instruments
+> and indigo clouds. Use 2K, high quality and PNG. Save the original and show it.
 
-> $project-images:project-images Create a cinematic 3:2 observatory on a stormy
-> cliff, with warm brass instruments and indigo clouds. Use 2K, high quality and
-> PNG. Save the original and show it.
+Then keep directing it: “Change the clouds to a rose-colored dawn. Keep the
+observatory, framing and settings. Save a new version.”
 
-Setup supports macOS and glibc Linux on Intel/ARM64; Windows CLI is unsupported.
-Linux execution and native key behavior remain unverified. Setup uses a private content-addressed environment and a stable
-launcher outside caches. Its default state is that installation's `state/`.
-Preserve existing absolute `OPENAI_TOOLS_HOME`, jobs and ledger overrides; setup
-does not migrate prior project-relative stores. Keep originals outside caches.
-See the bundled skills for request controls, sessions, recovery and delivery.
+Setup supports macOS and glibc Linux on Intel/ARM64. Windows is unsupported.
+Linux secure key storage remains unverified. Use a local Codex chat; cloud and
+remote environments have not been verified for this local runtime and key
+storage. Model access and available credit remain unknown until checked separately.
+Previews and downloads depend on the host; the original file is retained.
 
-## Connection and billing details
+## Upgrade from 0.1.x
 
-Optionally, after private key entry, explicitly ask your agent: “Check my Dreaming Lens
-connection with `keys check`; explain the safe result without exposing my key.
-Do not generate an image.” The check sends one `GET https://api.openai.com/v1/models`
-with a 10-second timeout and no retries, images or inference. Success verifies
-model discovery only; image access remains unverified and balance unknown.
-A 401/403 may reflect endpoint, project or IP restrictions rather than a globally
-invalid key. Setup and discovery never run the check automatically.
-
-Images use your own OpenAI API credits. A Codex or ChatGPT subscription does
-not supply those API credits.
-
-### Replace a local preview
-
-The release deliberately retains the preview's `project-images` plugin and
-`openai-tools-local` marketplace IDs. Before running the GitHub install commands
-above, remove the old plugin registration and marketplace source:
+This one-time name change replaces the old registration. In your local terminal:
 
 ```sh
 codex plugin remove project-images@openai-tools-local --json
 codex plugin marketplace remove openai-tools-local --json
+codex plugin marketplace add gateway/dreaming-lens --json
+codex plugin add dreaming-lens@dreaming-lens --json
 ```
 
-This preserves the external runtime, originals, history and shared OS key. Then
-add GitHub using the commands above; do not rename or install a duplicate. Keeping
-the local source registered can leave the preview selected instead of the release.
+If the old registration is absent, skip its remove commands. Start a new local
+Codex chat and run `$dreaming-lens:setup` to upgrade the runtime. Keep the existing
+key, artwork, history and output locations. The external runtime and old running
+workers survive plugin removal. Setup preserves those paths and refuses customized
+launchers; it does not merge separate histories. Remove any separately installed
+preview copy through its original installation source too.
 
-## Refresh and remove
+## Update or remove
 
-Refresh the GitHub marketplace, then install from its updated snapshot:
+For later updates, refresh the marketplace and reinstall the current plugin:
 
 ```sh
-codex plugin marketplace upgrade openai-tools-local --json
-codex plugin add project-images@openai-tools-local --json
-codex plugin list --marketplace openai-tools-local --json
+codex plugin marketplace upgrade dreaming-lens --json
+codex plugin add dreaming-lens@dreaming-lens --json
 ```
 
-Check the loaded resources in a fresh context. Invoke Setup explicitly for the new
-bundled runtime. Old runtime environments remain available to active workers.
-To uninstall:
+Start a fresh local chat and invoke Setup explicitly for the new runtime.
+If your host still shows old skills, follow its plugin refresh instructions.
+Uninstall with:
 
 ```sh
-codex plugin remove project-images@openai-tools-local --json
-codex plugin marketplace remove openai-tools-local --json
+codex plugin remove dreaming-lens@dreaming-lens --json
+codex plugin marketplace remove dreaming-lens --json
 ```
 
-Uninstall preserves the external runtime, media, histories, ledger and shared OS
-key. Runtime/data/key removal are separate deliberate actions after workers finish.
-Native display, attachment intake, autonomous routing and original download need
-separate observations. A preview is not an original; a path/link proves no transfer.
-Use actual host delivery support, preserve file hashes and report unavailable
-rendering honestly. Fixtures establish no live-provider quality or credit.
+Your external runtime, stored key, artwork and history remain. Their removal is a
+separate deliberate action after workers finish.
 
-Dreaming Lens v0.1.1: [source and releases](https://github.com/gateway/dreaming-lens),
-[MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE),
-copyright 2026 Dreaming Computers. macOS arm64 offline workflows have been
-exercised; release CI and exact public-install verification are pending.
+[Creative briefs and controls](https://github.com/gateway/dreaming-lens#readme) ·
+[MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE) · © 2026 Dreaming Computers
 
-[Official packaging](https://developers.openai.com/plugins/build/plugins).
 [DreamingComputers.com](https://DreamingComputers.com) ·
 [@dreamingcomputers](https://www.instagram.com/dreamingcomputers/) ·
-[info@DreamingComputers.com](mailto:info@DreamingComputers.com).
-Send sanitized versions/reproduction steps for support, never keys/private media.
+[info@DreamingComputers.com](mailto:info@DreamingComputers.com)
+
+For support, send versions and a synthetic reproduction, never keys or private media.

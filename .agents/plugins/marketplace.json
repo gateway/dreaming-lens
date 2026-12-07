@@ -1,14 +1,14 @@
 {
-  "name": "openai-tools-local",
+  "name": "dreaming-lens",
   "interface": {
-    "displayName": "Dreaming Lens by Dreaming Computers"
+    "displayName": "Dreaming Lens"
   },
   "plugins": [
     {
-      "name": "project-images",
+      "name": "dreaming-lens",
       "source": {
         "source": "local",
-        "path": "./plugins/project-images"
+        "path": "./plugins/dreaming-lens"
       },
       "policy": {
         "installation": "AVAILABLE",

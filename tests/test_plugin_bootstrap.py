@@ -11,14 +11,14 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "skills/project-images-setup/scripts/setup.sh"
+SCRIPT = ROOT / "skills/setup/scripts/setup.sh"
 MAC = sys.platform == "darwin"
 PLATFORM = "aarch64-apple-darwin" if MAC else "x86_64-unknown-linux-gnu"
 
 
 @pytest.fixture
 def bootstrap(tmp_path):
-    script = tmp_path / "plugin café/skills/project-images-setup/scripts/setup.sh"
+    script = tmp_path / "plugin café/skills/setup/scripts/setup.sh"
     script.parent.mkdir(parents=True)
     binary = b'#!/bin/sh\nprintf "%s\\n" "$*"\nprintf "%s" "${OPENAI_API_KEY-unset}"\n'
     archive = tmp_path / "download.tar.gz"

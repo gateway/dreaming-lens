@@ -67,7 +67,7 @@ def resolve_key(explicit: str | None = None) -> str:
     key = stored_key()
     if key is None:
         raise CredentialError(
-            "Set OPENAI_API_KEY or run openai-tools keys set in a local terminal."
+            "Set OPENAI_API_KEY or run dreaming-lens keys set in a local terminal."
         )
     return validate_key(key)
 

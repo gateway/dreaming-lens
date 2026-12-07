@@ -6,17 +6,17 @@ Dreaming Computers. Uses the official OpenAI Python SDK and a direct API key.
 Images use your own OpenAI API key and OpenAI API credits. Host subscriptions and
 credits, including Anthropic billing, are separate.
 
-The Python import is `openai_tools`; the command is `openai-tools`. Run
+The Python import is `openai_tools`; the command is `dreaming-lens` (`openai-tools` remains a compatible alias). Run
 `openai-tools --help` for commands. API requests may incur provider charges.
 
-Dreaming Lens v0.1.1 is published by Dreaming Computers under the
+Dreaming Lens v0.2.0 is published by Dreaming Computers under the
 [MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE),
 copyright 2026 Dreaming Computers.
 [Source and releases](https://github.com/gateway/dreaming-lens).
 
 For agent use, install the [Claude Code](https://github.com/gateway/dreaming-lens/blob/main/packaging/claude/README.md)
 or [Codex](https://github.com/gateway/dreaming-lens/blob/main/packaging/codex/README.md)
-plugin, then invoke `project-images-setup` explicitly. Setup automatically downloads
+plugin, then invoke `setup` explicitly. Setup automatically downloads
 pinned, checksum-verified private uv, managed Python 3.11 and hash-pinned
 requirements, then installs the bundled runtime wheel in its own private folder.
 First use needs internet access to GitHub and PyPI. Plugin users need no manual

@@ -239,7 +239,7 @@ def test_installed_python_help_version_and_doctor_do_not_allocate_state(portable
             check=True,
             timeout=10,
         )
-        assert "openai-tools" in result.stdout
+        assert "dreaming-lens" in result.stdout
     assert call("doctor", key=False)["api_key_configured"] is False
     result = subprocess.run(
         [python],

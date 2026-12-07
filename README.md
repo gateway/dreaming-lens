@@ -19,8 +19,8 @@ direction in your conversation.
 - **Vectors and motion.** Generate **SVG artwork** for scalable graphics and
   **animated GIFs** with control over frame count and timing.
 
-Choose **GPT Image 2.6 Flare** (`gpt-image-2.6-flare`, the default) for fast
-iteration, or **Sunburst** (`gpt-image-2.6-sunburst`) for detailed visual work.
+Choose **GPT Image 2.6 Flare** (the default) for fast iteration, or **Sunburst**
+for detailed visual work.
 See OpenAI's [image generation guide](https://developers.openai.com/api/docs/guides/image-generation)
 and model pages for [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare)
 and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst).
@@ -30,43 +30,40 @@ chat previews and downloads depend on host support.
 
 ## Install, set up, create
 
-Add the plugin in your terminal. Already using a local preview? Follow the
-[Claude migration](packaging/claude/README.md#replace-a-local-preview) or
-[Codex migration](packaging/codex/README.md#replace-a-local-preview) first.
+You need Claude Code or Codex on your computer and an
+[OpenAI API key](https://platform.openai.com/api-keys) with API credits.
+Already have Dreaming Lens 0.1.x? Follow the one-time upgrade in the
+[Claude](packaging/claude/README.md#upgrade-from-01x) or
+[Codex](packaging/codex/README.md#upgrade-from-01x) guide to keep one installation.
 
-**Claude Code**
+**1. Add Dreaming Lens.** Choose your app:
 
-```sh
-claude plugin marketplace add gateway/dreaming-lens --scope user
-claude plugin install project-images@openai-tools-local --scope user
-```
+- **Claude Desktop:** open **Code** and a **local** session. Use **+ → Add plugins**
+  (or **Plugins → Browse plugins / Manage plugins**), then add the repository
+  `https://github.com/gateway/dreaming-lens` as a marketplace and install
+  **Dreaming Lens**. [Desktop steps and terminal alternative](packaging/claude/README.md#install).
+- **Codex desktop:** add the GitHub marketplace with the two commands in the
+  [desktop installation guide](packaging/codex/README.md#install), then find
+  **Dreaming Lens** in **Plugins**. This repository is a marketplace source;
+  it is not a plugin file to upload or a listing in the public directory.
 
-**Codex**
+**2. Start a new local chat and run Setup.** Choose the skill for your app:
 
-```sh
-codex plugin marketplace add gateway/dreaming-lens --json
-codex plugin add project-images@openai-tools-local --json
-```
+| App         | Setup                  | Create                  |
+| ----------- | ---------------------- | ----------------------- |
+| Claude Code | `/dreaming-lens:setup` | `/dreaming-lens:create` |
+| Codex       | `$dreaming-lens:setup` | `$dreaming-lens:create` |
 
-**1. Run Setup in your agent.** Use the command for your host:
+Ask: “Set up Dreaming Lens and give me the private key step.” Setup automatically
+prepares what Dreaming Lens needs in its own private folder. No separate Python
+or uv installation or PATH changes. Setup itself needs no app restart; your host
+may need to refresh newly installed plugins. First setup needs internet.
 
-| Host        | Setup                                  | Create                           |
-| ----------- | -------------------------------------- | -------------------------------- |
-| Claude Code | `/project-images:project-images-setup` | `/project-images:project-images` |
-| Codex       | `$project-images:project-images-setup` | `$project-images:project-images` |
-
-Ask: “Set up Dreaming Lens and give me the secure local key step.” Setup automatically
-installs everything Dreaming Lens needs in its own private folder. **No separate
-Python or uv installation, PATH changes or app restart.** First setup needs internet.
-Discovery alone installs nothing; see the [runtime guide](packaging/PYPI.md) for details.
-
-**2. Add your OpenAI API key privately.** Setup gives you a resolved local terminal
-command ending in `keys set`. Run it and enter the key in hidden input, never in
-chat. Storage uses macOS Keychain or Linux Secret Service, without a plaintext
-fallback. Keep any existing configured key.
-
-**3. Invoke Create and give it a brief.** Try one below, then keep directing the
-result in everyday language. Your agent saves the originals.
+**3. Add your key privately, then create.** Setup gives you one local terminal
+command ending in `dreaming-lens keys set`. Run it and enter your key in hidden
+input, never in chat. The key is stored in macOS Keychain or Linux Secret Service.
+Keep an existing configured key. Then choose **Create** and try a brief below;
+keep directing the result in everyday language. Your agent saves the originals.
 
 ## Six places to start
 
@@ -98,7 +95,7 @@ result in everyday language. Your agent saves the originals.
 
 > Generate an SVG celestial observatory badge: an elegant crescent, orbital arcs
 > and a tiny mountain silhouette, balanced like an engraved expedition emblem.
-> Use Flare with gpt-6-luna explicitly selected as the SVG author. Deliver the SVG.
+> Use Flare with Luna as the SVG author. Deliver the SVG.
 
 **A moment in motion**
 
@@ -121,20 +118,21 @@ result in everyday language. Your agent saves the originals.
 
 Workflow limits apply. **GIF uses automatic size**, not 4K, exact aspect ratios
 or masks; SVG is generation-only and the example selects the tested Luna author.
-Edit preservation is approximate. See [formats](skills/project-images/references/formats.md)
-and [controls](skills/project-images/references/requests.md).
-[Sessions](skills/project-images/references/sessions.md) are opt-in, with extra model
+Edit preservation is approximate. See [formats](skills/create/references/formats.md)
+and [controls](skills/create/references/requests.md).
+[Sessions](skills/create/references/sessions.md) are opt-in, with extra model
 costs and narrower controls.
 
 > OpenAI API credits are separate from Claude, Codex and ChatGPT host billing.
 > Model access depends on your account. Cost estimates are not an authoritative balance.
 
-Setup supports macOS and glibc Linux on Intel/ARM64. Linux execution and native key
-storage remain unverified; Windows is unsupported. Claude Desktop support is limited
-to local Code mode, subject to host policy. See the [Claude](packaging/claude/README.md),
-[Codex](packaging/codex/README.md) and [runtime](packaging/PYPI.md) guides.
+Setup supports macOS and glibc Linux on Intel/ARM64; Windows is unsupported.
+Linux secure key storage remains unverified. Use a local Claude Code or Codex
+session: chat-only, Cowork, cloud and remote environments have not been verified
+for this local runtime and key storage. Host previews and downloads vary.
+See the [Claude](packaging/claude/README.md) and [Codex](packaging/codex/README.md) guides.
 
-**Dreaming Lens v0.1.1** · [MIT License](LICENSE) · © 2026 Dreaming Computers
+**Dreaming Lens v0.2.0** · [MIT License](LICENSE) · © 2026 Dreaming Computers
 
 [DreamingComputers.com](https://DreamingComputers.com) ·
 [@dreamingcomputers](https://www.instagram.com/dreamingcomputers/) ·

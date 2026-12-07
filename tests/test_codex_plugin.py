@@ -25,13 +25,13 @@ def test_candidate_is_self_contained_and_preserves_canonical_resources(tmp_path)
     entry = catalog["plugins"][0]
     plugin = destination / entry["source"]["path"]
     manifest = json.loads((plugin / "plugin.json").read_text())
-    assert manifest["name"] == entry["name"] == "project-images"
+    assert manifest["name"] == entry["name"] == "dreaming-lens"
     assert manifest["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
     assert manifest["version"]
     assert plugin.resolve().is_relative_to(destination.resolve())
     resources = {
         source.relative_to(ROOT).as_posix(): source
-        for name in ("project-images", "project-images-setup")
+        for name in ("create", "setup")
         for source in (ROOT / "skills" / name).rglob("*")
         if source.is_file()
     }
@@ -40,15 +40,15 @@ def test_candidate_is_self_contained_and_preserves_canonical_resources(tmp_path)
     files = {p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}
     expected = {
         ".agents/plugins/marketplace.json",
-        "plugins/project-images/plugin.json",
-        "plugins/project-images/README.md",
-        "plugins/project-images/LICENSE",
-        "plugins/project-images/skills/project-images/.project-images-owned.json",
-        "plugins/project-images/skills/project-images-setup/.project-images-owned.json",
-        "plugins/project-images/runtime/openai_tools_images-0.1.1-py3-none-any.whl",
-        "plugins/project-images/runtime/requirements.txt",
-        "plugins/project-images/runtime/manifest.json",
-    } | {"plugins/project-images/" + name for name in resources}
+        "plugins/dreaming-lens/plugin.json",
+        "plugins/dreaming-lens/README.md",
+        "plugins/dreaming-lens/LICENSE",
+        "plugins/dreaming-lens/skills/create/.project-images-owned.json",
+        "plugins/dreaming-lens/skills/setup/.project-images-owned.json",
+        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.0-py3-none-any.whl",
+        "plugins/dreaming-lens/runtime/requirements.txt",
+        "plugins/dreaming-lens/runtime/manifest.json",
+    } | {"plugins/dreaming-lens/" + name for name in resources}
     assert files == expected
     assert not any(p.is_symlink() for p in destination.rglob("*"))
 
@@ -58,7 +58,7 @@ def test_rebuild_keeps_modified_skill_and_unrelated_user_outputs(tmp_path):
     assert build(destination).returncode == 0
     output = destination / "artwork.png"
     output.write_bytes(b"user original")
-    entry = destination / "plugins/project-images/skills/project-images/SKILL.md"
+    entry = destination / "plugins/dreaming-lens/skills/create/SKILL.md"
     entry.write_text("User customization\n")
     result = build(destination)
     assert result.returncode != 0
@@ -89,6 +89,6 @@ def test_shared_marketplace_supports_both_native_hosts(tmp_path):
     runtime = plugin / "runtime"
     manifest = json.loads((runtime / "manifest.json").read_text())
     assert set(manifest["files"]) == {
-        "openai_tools_images-0.1.1-py3-none-any.whl",
+        "openai_tools_images-0.2.0-py3-none-any.whl",
         "requirements.txt",
     }

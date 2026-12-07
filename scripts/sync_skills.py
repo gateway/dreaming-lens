@@ -120,9 +120,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     sources = (
-        [args.source]
-        if args.source
-        else [ROOT / "skills" / name for name in ("project-images", "project-images-setup")]
+        [args.source] if args.source else [ROOT / "skills" / name for name in ("create", "setup")]
     )
     if args.destination and not args.source:
         sources = sources[:1]

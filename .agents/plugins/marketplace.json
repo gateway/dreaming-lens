@@ -1,0 +1,20 @@
+{
+  "name": "openai-tools-local",
+  "interface": {
+    "displayName": "Dreaming Lens by Dreaming Computers"
+  },
+  "plugins": [
+    {
+      "name": "project-images",
+      "source": {
+        "source": "local",
+        "path": "./plugins/project-images"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

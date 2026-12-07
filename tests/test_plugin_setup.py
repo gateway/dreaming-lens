@@ -1,0 +1,168 @@
+"""Explicit bootstrap preservation and credential boundaries, without network or keys."""
+
+import hashlib
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "skills/project-images-setup/scripts/setup.py"
+spec = importlib.util.spec_from_file_location("plugin_setup", SCRIPT)
+setup = importlib.util.module_from_spec(spec)
+previous_bytecode = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+spec.loader.exec_module(setup)
+sys.dont_write_bytecode = previous_bytecode
+
+
+def write_bundle(runtime, content=b"offline wheel fixture"):
+    runtime.mkdir(exist_ok=True)
+    wheel = runtime / "openai_tools_images-0.1.0-py3-none-any.whl"
+    wheel.write_bytes(content)
+    (runtime / "requirements.txt").write_text("offline-fixture==1\n")
+    files = {p.name: setup.checksum(p) for p in (wheel, runtime / "requirements.txt")}
+    identity = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    (runtime / "manifest.json").write_text(json.dumps({"identity": identity, "files": files}))
+    return identity
+
+
+@pytest.fixture
+def installation(tmp_path, monkeypatch):
+    runtime = tmp_path / "plugin runtime"
+    write_bundle(runtime)
+    calls = []
+
+    def run(arguments, environment):
+        calls.append((arguments, environment))
+        if "venv" in arguments:
+            target = Path(arguments[-1]) / "bin"
+            target.mkdir(parents=True)
+            executable = target / "openai-tools"
+            executable.write_text(
+                "#!/bin/sh\nexec " + sys.executable + " -c 'import json,os,sys; "
+                'print(json.dumps({"arguments":sys.argv[1:], '
+                '"home":os.environ.get("OPENAI_TOOLS_HOME")}))\' "$@"\n'
+            )
+            executable.chmod(0o700)
+
+    monkeypatch.setattr(setup, "run", run)
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-generation-sentinel")
+    monkeypatch.delenv("OPENAI_TOOLS_HOME", raising=False)
+    monkeypatch.setenv("UV_INDEX_URL", "https://untrusted.invalid/private-index")
+    return runtime, tmp_path / "private lens café", calls
+
+
+def test_explicit_install_refresh_and_uninstall_preserve_state_and_old_runtime(installation):
+    runtime, home, calls = installation
+    launcher = setup.install(home, runtime, "uv")
+    assert len(calls) == 4
+    assert all("OPENAI_API_KEY" not in env and "UV_INDEX_URL" not in env for _, env in calls)
+    assert "--require-hashes" in calls[1][0] and "--no-deps" in calls[2][0]
+    old_identity = setup.bundle(runtime)[0]
+    state = home / "state"
+    state.mkdir()
+    original = state / "original.png"
+    original.write_bytes(b"preserve original")
+    setup.install(home, runtime, "uv")
+    assert len(calls) == 4
+    write_bundle(runtime, b"new offline wheel fixture")
+    setup.install(home, runtime, "uv")
+    assert len(calls) == 8
+    assert (home / "runtime" / old_identity / "bin/openai-tools").is_file()
+    for path in runtime.iterdir():
+        path.unlink()
+    runtime.rmdir()
+    result = subprocess.run([str(launcher), "doctor"], capture_output=True, text=True, check=True)
+    assert json.loads(result.stdout) == {"arguments": ["doctor"], "home": str(state)}
+    env = {**os.environ, "OPENAI_TOOLS_HOME": str(home / "previous-state")}
+    result = subprocess.run(
+        [str(launcher), "--version"], env=env, capture_output=True, text=True, check=True
+    )
+    assert json.loads(result.stdout)["home"] == str(home / "previous-state")
+    assert original.read_bytes() == b"preserve original"
+    assert launcher.stat().st_mode & 0o777 == 0o700
+
+
+def test_tampered_bundle_fails_before_installing_or_creating_home(installation):
+    runtime, home, calls = installation
+    (runtime / "requirements.txt").write_text("unexpected dependency\n")
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        setup.install(home, runtime, "uv")
+    assert calls == [] and not home.exists()
+
+
+@pytest.mark.parametrize(
+    "name", [".setup.lock", "bin", "runtime", "bin/openai-tools", "bin/.launcher.sha256"]
+)
+def test_setup_refuses_symlinks_and_preserves_outside_target(installation, tmp_path, name):
+    runtime, home, calls = installation
+    outside = tmp_path / "outside"
+    outside.write_bytes(b"keep")
+    link = home / name
+    link.parent.mkdir(parents=True)
+    link.symlink_to(outside)
+    with pytest.raises(ValueError, match="symlink"):
+        setup.install(home, runtime, "uv")
+    assert outside.read_bytes() == b"keep" and calls == []
+
+
+def test_setup_preserves_modified_launcher_and_incomplete_environment(installation):
+    runtime, home, calls = installation
+    launcher = setup.install(home, runtime, "uv")
+    launcher.write_text("user customization\n")
+    with pytest.raises(ValueError, match="modified launcher"):
+        setup.install(home, runtime, "uv")
+    assert launcher.read_text() == "user customization\n" and len(calls) == 4
+    launcher.unlink()
+    identity = setup.bundle(runtime)[0]
+    (home / "runtime" / identity / ".ready").unlink()
+    with pytest.raises(ValueError, match="Incomplete runtime retained"):
+        setup.install(home, runtime, "uv")
+    assert len(calls) == 4
+
+
+def test_setup_rejects_ready_marker_symlink(installation, tmp_path):
+    runtime, home, calls = installation
+    setup.install(home, runtime, "uv")
+    ready = home / "runtime" / setup.bundle(runtime)[0] / ".ready"
+    ready.unlink()
+    outside = tmp_path / "outside"
+    outside.write_text("keep")
+    ready.symlink_to(outside)
+    with pytest.raises(ValueError, match="symlink"):
+        setup.install(home, runtime, "uv")
+    assert outside.read_text() == "keep" and len(calls) == 4
+
+
+@pytest.mark.parametrize("changed", ["bin", "entrypoint", "permission"])
+def test_completed_runtime_reuse_rejects_redirected_or_unusable_entrypoint(installation, changed):
+    runtime, home, calls = installation
+    setup.install(home, runtime, "uv")
+    target = home / "runtime" / setup.bundle(runtime)[0]
+    executable = target / "bin/openai-tools"
+    if changed == "permission":
+        executable.chmod(0o600)
+    else:
+        path = target / "bin" if changed == "bin" else executable
+        outside = home / "outside-runtime"
+        path.rename(outside)
+        path.symlink_to(outside)
+    with pytest.raises(ValueError, match="symlink|executable"):
+        setup.install(home, runtime, "uv")
+    assert len(calls) == 4
+
+
+def test_subprocess_failure_does_not_expose_output_or_credentials(monkeypatch):
+    monkeypatch.setattr(
+        setup.subprocess,
+        "run",
+        lambda *a, **kw: subprocess.CompletedProcess(a, 1, b"private", b"private"),
+    )
+    with pytest.raises(ValueError, match="Runtime setup command failed") as error:
+        setup.run(["uv", "venv"], {})
+    assert "private" not in str(error.value)

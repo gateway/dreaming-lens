@@ -1,0 +1,20 @@
+{
+  "name": "dreaming-lens",
+  "interface": {
+    "displayName": "Dreaming Lens"
+  },
+  "plugins": [
+    {
+      "name": "dreaming-lens",
+      "source": {
+        "source": "local",
+        "path": "./plugins/dreaming-lens"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

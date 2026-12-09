@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "openai-tools-images"
+version = "0.2.0"
+description = "Dreaming Lens: direct OpenAI image workflows for Python and coding agents"
+authors = [{ name = "Dreaming Computers", email = "info@DreamingComputers.com" }]
+readme = "packaging/PYPI.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "keyring>=25.7,<26",
+    "openai>=3.61,<4",
+    "pillow>=12,<13",
+]
+
+[project.urls]
+Homepage = "https://DreamingComputers.com"
+Repository = "https://github.com/gateway/dreaming-lens"
+Issues = "https://github.com/gateway/dreaming-lens/issues"
+
+[project.scripts]
+dreaming-lens = "openai_tools.cli:main"
+openai-tools = "openai_tools.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9,<10", "ruff>=0.14,<1", "httpx2>=2.17,<3", "mypy>=1.19,<2", "shellcheck-py==0.11.0.1"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/openai_tools",
+    "/pyproject.toml",
+    "/LICENSE",
+    "/packaging/PYPI.md",
+    "/packaging/codex",
+    "/packaging/claude",
+    "/packaging/hermes",
+    "/skills/create",
+    "/skills/setup",
+    "/scripts/sync_skills.py",
+    "/scripts/build_plugins.py",
+    "/uv.lock",
+    "/Makefile",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/openai_tools"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C90", "PLR0911", "PLR0912", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-returns = 6
+max-statements = 50
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

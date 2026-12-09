@@ -1,0 +1,37 @@
+---
+name: create
+description: Create and edit images with GPT Image 2.6 Flare or Sunburst. Use for product shots, campaign visuals, reference or masked edits, SVGs, animated GIFs, saved artwork, job recovery, or explicit image conversations.
+---
+
+# Dreaming Lens Create
+
+Discover `dreaming-lens` on PATH or the standard managed launcher `$HOME/.local/share/dreaming-lens/bin/dreaming-lens`; use its absolute executable path consistently. Check `--version` (this bundle expects 0.2.0), `image generate --help`, `sessions --help`, `keys --help`, `keys select --help` and keyless `doctor` before reusing it. Successful `keys select --help` is required even at version 0.2.0; older same-version runtimes need an explicit Setup refresh. Run commands yourself. It uses the official Python SDK with an environment key or the selected local storage (default unencrypted user-permission-protected file, optional OS storage), independently of an OpenAI CLI or host login. If missing or incompatible, point to the explicitly invoked Dreaming Lens `setup` skill. Discovery or an image request alone does not install software.
+
+For missing credentials, direct the user to run `dreaming-lens keys set` themselves in a local terminal with hidden input, or configure `OPENAI_API_KEY` through their secure launcher for automation. Keep key contents outside agent context: never request/read keys, pass them as arguments, inspect credential files/storage directly, or automate key entry. Default storage is an unencrypted user-permission-protected file at `$HOME/.config/dreaming-lens/credentials.json`, readable by other programs running as the same user. Optional OS storage requires explicit `keys select keychain` and may prompt; legacy OS keys remain untouched until selected. `keys select file` switches back without migration/deletion; choice survives updates. `keys status` reports presence only; unavailable storage is not absence. `doctor` reports `stored_key: not_checked` and checks only environment presence. Setup makes no API call and proves no provider access or credit. Ordinary image execution uses the credential loader without exposing the current key; a configured key needs no replacement.
+
+For an explicit connection/authentication verification request, run the selected executable's `keys check`. It makes one `GET https://api.openai.com/v1/models` with a 10-second timeout and no retries, images or inference. Report only its safe result: category, HTTP status, request ID, key source and `access_verified`. Success verifies model discovery only; `image_access` stays `unverified` and `balance` stays `unknown`. A 401/403 may reflect endpoint, project or IP restrictions, not a globally invalid key. Before the first paid image after setup, or after an authentication failure, explain this check and invite an explicit verification request; never run it automatically on discovery, setup or an image request alone. Keep uncertain image outcomes for recovery rather than retrying a paid call.
+
+## Choose your workflow
+
+- **New image or ordinary revision:** read [requests](references/requests.md). Direct Images is the default, including follow-up edits.
+- **Explicit conversational choice or session ID:** read [sessions](references/sessions.md). A follow-up alone does not opt into Responses or its extra model charges. Leaving a session returns to direct commands and retains its history.
+- **Existing job, progress, cancellation or uncertain result:** read [lifecycle](references/lifecycle.md). Reattach by ID; inspect before considering another submission.
+- **Completed or retained output:** follow [delivery](references/delivery.md) through inspection and an image-led final reply with the original download and brief cost disclosure. For SVG/GIF or requested partial previews, also read [formats](references/formats.md) before preflight.
+
+## Keep files and history together
+
+Run `dreaming-lens doctor --output-dir /absolute/artwork` keylessly. It reports executable/platform, environment key presence and resolved paths without writing or contacting the provider. Read command `--help` for the installed interface.
+
+Preserve known absolute jobs, session and accounting locations. Explicit `--jobs-dir` / `--accounting-db` override their `OPENAI_TOOLS_JOBS_DIR` / `OPENAI_TOOLS_ACCOUNTING_DB` environment values, which override `OPENAI_TOOLS_HOME/jobs` / `OPENAI_TOOLS_HOME/accounting.sqlite3`. All environment paths must be absolute. Without a configured home the legacy default is the current directory's `.openai-tools/`; changing directories can select different history. Choose or recover the intended paths before `accounting status`, which can create an empty ledger. A missing old store means unavailable evidence, not a new account or zero spending. Never copy/merge history implicitly.
+
+Before submission, choose explicit output paths within folders the host chat already permits for media delivery; filesystem write access alone does not establish display/download access. For a requested destination outside those folders or remote execution, plan the supported transfer or delivery copy in [delivery](references/delivery.md). Keep prompts and private state separate from deliverable originals. Portable installs need no checkout or automatically loaded `.env`. Inside this development project, follow its explicit credential launcher instructions. POSIX CLI support does not establish native verification on every POSIX host.
+
+## Create within the agreed brief
+
+Images use the user’s own OpenAI API key and API credits; Anthropic or other host billing is separate.
+
+Make deliberate, distinctive artwork with a coherent composition, palette, lighting and content suited to the request. Preserve arbitrary reference roles and the user's model, pixels, quality, format, compression and transparency choices. Clarify only ambiguity that affects the result. A smaller image or different workflow needs the user's choice; never silently downgrade 4K to fit sessions.
+
+Dry-run the exact request locally, then submit **once** within existing agreed paid scope. A keyless dry run validates settings, not access or cost. Preflight cost is unknown; it cannot guarantee a monetary ceiling. Resolve an incompatible ceiling before spending. Existing authorization persists within its scope; no automatic paid retries, variants or creative-miss regeneration.
+
+Retain job ID and absolute jobs directory immediately; sessions also need session ID and both model identities. Watch truthful phases while the chat is active, then complete the delivery workflow above.

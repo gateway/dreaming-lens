@@ -1,0 +1,9 @@
+{
+  "path": ["src", "scripts", "skills/setup/scripts"],
+  "format": ["python", "bash"],
+  "minLines": 10,
+  "minTokens": 100,
+  "threshold": 0,
+  "reporters": ["console"],
+  "gitignore": true
+}

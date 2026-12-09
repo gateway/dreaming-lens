@@ -1,0 +1,111 @@
+"""Copied as sitecustomize only into an isolated offline subprocess fixture."""
+
+import base64
+import io
+import json
+import os
+import sys
+from pathlib import Path
+
+import httpx2 as httpx
+from PIL import Image
+
+import openai_tools
+import openai_tools.credentials
+import openai_tools.images
+
+
+class EmptyStore:
+    key = os.environ.get("OPENAI_TOOLS_TEST_STORED_KEY")
+
+    def get_password(self, service, account):
+        if os.environ.get("OPENAI_TOOLS_TEST_FORBID_STORAGE"):
+            raise SystemExit("Keyless operation consulted storage")
+        if "worker" in sys.argv and self.key:
+            raise RuntimeError("Worker must use its inherited key without storage access")
+        return self.key
+
+    def set_password(self, service, account, key):
+        self.key = key
+
+    def delete_password(self, service, account):
+        self.key = None
+
+
+openai_tools.credentials._backend = EmptyStore
+
+original_settings_load = openai_tools.credentials.credential_file.load
+
+
+def guarded_settings_load():
+    if os.environ.get("OPENAI_TOOLS_TEST_FORBID_STORAGE") or "worker" in sys.argv:
+        raise SystemExit("Keyless operation or worker consulted credential settings")
+    return original_settings_load()
+
+
+openai_tools.credentials.credential_file.load = guarded_settings_load
+
+original_client = openai_tools.ImageClient
+buffer = io.BytesIO()
+Image.new("RGB", (1024, 1024)).save(buffer, format="PNG")
+encoded = base64.b64encode(buffer.getvalue()).decode()
+
+
+def handler(request):
+    body = json.loads(request.read()) if request.url.path.endswith("responses") else {}
+    record = {
+        "endpoint": request.url.path,
+        "executable": sys.executable,
+        "package": openai_tools.__file__,
+        "cwd": os.getcwd(),
+        "body": body,
+    }
+    with Path(os.environ["OPENAI_TOOLS_OFFLINE_LOG"]).open("a") as output:
+        output.write(json.dumps(record) + "\n")
+    if body:
+        turn = 2 if body.get("previous_response_id") else 1
+        response = {
+            "id": f"resp-{turn}",
+            "object": "response",
+            "created_at": 1,
+            "status": "completed",
+            "model": "gpt-6-luna",
+            "output": [
+                {
+                    "id": f"ig-{turn}",
+                    "type": "image_generation_call",
+                    "status": "completed",
+                    "output_format": "png",
+                    "result": encoded,
+                }
+            ],
+            "usage": {"input_tokens": 100, "output_tokens": 20, "total_tokens": 120},
+        }
+    else:
+        response = {
+            "created": 1,
+            "data": [{"b64_json": encoded}],
+            "usage": {"input_tokens": 2, "output_tokens": 8, "total_tokens": 10},
+        }
+    return httpx.Response(200, headers={"x-request-id": "req-offline"}, json=response)
+
+
+def factory(*args, **kwargs):
+    expected = args[0] if args else kwargs.get("api_key")
+    if expected is None:
+        expected = os.environ.get("OPENAI_API_KEY", os.environ.get("OPENAI_TOOLS_TEST_STORED_KEY"))
+    if expected is None:
+        expected = openai_tools.credentials.resolve_key()
+
+    def authorized(request):
+        if request.headers.get("authorization") != f"Bearer {expected}":
+            raise RuntimeError("Offline authorization mismatch")
+        return handler(request)
+
+    return original_client(
+        *args, http_client=httpx.Client(transport=httpx.MockTransport(authorized)), **kwargs
+    )
+
+
+openai_tools.ImageClient = factory
+openai_tools.images.ImageClient = factory

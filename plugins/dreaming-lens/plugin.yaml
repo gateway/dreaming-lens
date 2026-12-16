@@ -1,0 +1,33 @@
+{
+  "name": "dreaming-lens",
+  "version": "0.3.0-dev.12",
+  "manifest_version": 2,
+  "api_version": 1,
+  "description": "Create and revise images with one-request approval. Local development preview.",
+  "author": "Dreaming Computers",
+  "license": "MIT",
+  "homepage": "https://DreamingComputers.com",
+  "requires_hermes": ">=1.0.4",
+  "python_dependencies": ["openai>=2.54,<4", "pillow>=12,<14"],
+  "requires_env": [
+    {
+      "name": "DREAMING_LENS_OPENAI_API_KEY",
+      "secret": true
+    }
+  ],
+  "provides_tools": [
+    "dreaming_lens_connection_check",
+    "dreaming_lens_preflight",
+    "dreaming_lens_status",
+    "dreaming_lens_accounting"
+  ],
+  "provides_hooks": [],
+  "config_schema": {
+    "api_key": {
+      "type": "secret",
+      "env": "DREAMING_LENS_OPENAI_API_KEY",
+      "label": "OpenAI API key",
+      "description": "Dedicated OpenAI API key; API usage is billed separately."
+    }
+  }
+}

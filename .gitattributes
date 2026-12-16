@@ -1,0 +1,8 @@
+# Ownership receipts bind skill bytes; Git must preserve the canonical LF representation.
+skills/** text eol=lf
+plugins/dreaming-lens/skills/** text eol=lf
+.agents/skills/** text eol=lf
+.claude/skills/** text eol=lf
+# Runtime checksums bind exact bytes, including requirements line endings.
+**/runtime/** -text
+*.whl -text

@@ -1,0 +1,14 @@
+{
+  "name": "openai-tools-development-checks",
+  "private": true,
+  "scripts": {
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "duplicates": "jscpd --config .jscpd.json",
+    "check": "npm run format:check && npm run duplicates"
+  },
+  "devDependencies": {
+    "jscpd": "5.4.3",
+    "prettier": "3.10.1"
+  }
+}

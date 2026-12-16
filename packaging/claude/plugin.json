@@ -1,0 +1,14 @@
+{
+  "name": "dreaming-lens",
+  "author": {
+    "name": "Dreaming Computers",
+    "email": "info@DreamingComputers.com",
+    "url": "https://DreamingComputers.com"
+  },
+  "version": "0.2.0",
+  "description": "Create and edit images with GPT Image 2.6 Flare or Sunburst using your own OpenAI API key and credits. Make cinematic scenes, product shots, transparent assets, SVG artwork and animated GIFs; keep PNG, JPEG, WebP, SVG and GIF originals. Direct the resolution, aspect ratio, quality and references, or ask for a targeted change.",
+  "homepage": "https://DreamingComputers.com",
+  "displayName": "Dreaming Lens",
+  "license": "MIT",
+  "repository": "https://github.com/gateway/dreaming-lens"
+}

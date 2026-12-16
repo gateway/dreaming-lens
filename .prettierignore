@@ -1,0 +1,15 @@
+.venv/
+node_modules/
+outputs/
+dist/
+.git/
+.agents/
+.claude/
+[.]scratch/
+docs/[r]esearch/
+docs/live-image-check.md
+uv.lock
+package-lock.json
+*.py
+.env*
+.openai-tools/

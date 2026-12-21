@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from openai import APIConnectionError, APIStatusError, APITimeoutError
 
-from .client import ImageError, ImageResult, _decode_response
+from .engine import ImageError, ImageResult, _decode_response
 from .inputs import inspect_image
 from .options import ImageOptions
 

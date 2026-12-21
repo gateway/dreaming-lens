@@ -150,3 +150,20 @@ def test_default_sync_has_no_drift_and_all_relative_links_resolve(tmp_path):
             for link in re.findall(r"\]\(([^)]+)\)", installed.read_text()):
                 if "://" not in link and not link.startswith(("#", "/")):
                     assert (installed.parent / link.split("#")[0]).is_file(), link
+
+
+@pytest.mark.parametrize("skill", ["setup", "create"])
+def test_credential_instructions_separate_native_windows_from_posix(skill):
+    text = (SCRIPT.parents[1] / "skills" / skill / "SKILL.md").read_text()
+    windows, rest = text.split("## Windows 11 x64\n", 1)[1].split("## macOS and Linux\n", 1)
+    posix, shared = rest.split("## Shared checks and connection rules\n", 1)
+    assert "Git Bash" in windows and "native Windows" in windows
+    assert "Credential Manager" in windows and "keys set" in windows
+    assert "keys select windows" in windows and "powershell.exe" in windows
+    assert "credentials.json" not in windows and "$HOME/.local" not in windows
+    assert "credentials.json" in posix and "keys select keychain" in posix
+    assert "keys select file" in posix and "keys set" in posix
+    assert "Credential Manager" not in posix and "powershell.exe" not in posix
+    assert "keys check" in shared and "explicit" in shared
+    assert "10-second timeout" in shared and "no retries" in shared
+    assert "balance" in shared and "unknown" in shared

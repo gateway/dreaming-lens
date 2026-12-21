@@ -28,6 +28,7 @@ def portable(tmp_path):
     ):
         environment.pop(name, None)
     environment.update(
+        HOME=str(tmp_path),
         OPENAI_TOOLS_HOME=str(tmp_path / "private café"),
         OPENAI_API_KEY="offline-only-secret",
         OPENAI_TOOLS_OFFLINE_LOG=str(tmp_path / "dispatch.jsonl"),
@@ -68,6 +69,31 @@ def test_real_terminal_hides_setup_input(portable):
     )
     assert code == 0
     assert json.loads(transcript.splitlines()[-1])["stored_key"] == "present"
+    assert "UNENCRYPTED" in transcript and "running as your user" in transcript
+
+
+def test_file_key_reaches_detached_worker_and_keyless_recovery(portable, tmp_path):
+    call, environment, first, second = portable
+    environment.pop("OPENAI_API_KEY")
+    python = os.environ.get("OPENAI_TOOLS_TEST_PYTHON", sys.executable)
+    sentinel = "synthetic-file-worker-key"
+    code, _ = hidden_setup(Path(python).parent / "openai-tools", environment, sentinel, cwd=first)
+    assert code == 0
+    assert call("keys", "status")["storage"] == "file"
+    job = call(
+        "jobs", "submit", "generate", "--prompt", "offline", "--output-dir", tmp_path / "jobs"
+    )
+    call("keys", "remove")
+    environment["OPENAI_TOOLS_TEST_FORBID_STORAGE"] = "1"
+    call("doctor", key=False)
+    call("jobs", "watch", job["job_id"], cwd=second, key=False)
+    assert call("jobs", "results", job["job_id"], key=False)["state"] == "completed"
+    call("jobs", "worker", job["job_id"], key=False)
+    records = Path(environment["OPENAI_TOOLS_OFFLINE_LOG"]).read_text().splitlines()
+    assert len(records) == 1
+    for path in tmp_path.rglob("*"):
+        if path.is_file():
+            assert sentinel.encode() not in path.read_bytes()
 
 
 def test_stored_key_reaches_real_worker_without_storage_access_or_persisting_key(
@@ -77,6 +103,7 @@ def test_stored_key_reaches_real_worker_without_storage_access_or_persisting_key
     sentinel = "onboarding-sentinel-worker"
     environment.pop("OPENAI_API_KEY")
     environment["OPENAI_TOOLS_TEST_STORED_KEY"] = sentinel
+    call("keys", "select", "keychain")
     assert call("keys", "status")["stored_key"] == "present"
     assert call("doctor")["stored_key"] == "not_checked"
     foreground = call(

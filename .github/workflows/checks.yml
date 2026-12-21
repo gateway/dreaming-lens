@@ -32,7 +32,9 @@ jobs:
           uv sync --locked
           npm ci
       - name: Check source and offline behavior
-        run: make check
+        run: |
+          make check
+          uv run --no-sync mypy --platform win32
       - name: Build Python and host packages
         run: |
           uv build
@@ -60,3 +62,94 @@ jobs:
           env -i HOME="$lens_smoke/user" PATH="$lens_smoke/os-tools" "$lens_launcher" doctor --output-dir "$lens_smoke/artwork"
           env -i HOME="$lens_smoke/user" PATH="$lens_smoke/os-tools" "$lens_launcher" image generate \
             --prompt 'A luminous brass observatory above an indigo sea' --dry-run --output-dir "$lens_smoke/artwork"
+
+  windows-native:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: "1"
+      DREAMING_LENS_TEST_WINDOWS_NATIVE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+          require-checksums: true
+          python-version: "3.11"
+          enable-cache: false
+      - name: Install locked test dependencies
+        run: uv sync --locked --python 3.11
+      - name: Check native Windows behavior independently of real bootstrap
+        shell: pwsh
+        run: |
+          uv run --no-sync mypy --platform win32
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Runner TEMP is outside USERPROFILE; production path policy must stay enabled.
+          $base = Join-Path $env:USERPROFILE ('lens-native-' + [guid]::NewGuid().ToString('N'))
+          $native = @(Get-ChildItem tests/test_windows_native_*.py | ForEach-Object { $_.FullName })
+          uv run --no-sync pytest --basetemp "$base" @native tests/test_installer_line_endings.py
+          exit $LASTEXITCODE
+
+  windows-package:
+    strategy:
+      fail-fast: false
+      matrix:
+        entry: [powershell, git-bash]
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+          require-checksums: true
+          python-version: "3.11"
+          enable-cache: false
+      - name: Install locked test dependencies for Python 3.11
+        run: uv sync --locked --python 3.11
+      - name: Cold and repeated private Setup, spaces and Unicode
+        shell: pwsh
+        env:
+          LENS_ENTRY: ${{ matrix.entry }}
+        run: |
+          $env:LENS_HOME = Join-Path $env:USERPROFILE ('Dreaming Lens café 日本語 ' + [guid]::NewGuid().ToString('N'))
+          $env:LENS_SETUP = Join-Path $PWD 'plugins/dreaming-lens/skills/setup/scripts'
+          $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+          $bash = Join-Path $env:ProgramFiles 'Git/bin/bash.exe'
+          foreach ($attempt in 1..2) {
+            if ($env:LENS_ENTRY -eq 'git-bash') {
+              & $bash --noprofile --norc -c 'sh "$LENS_SETUP/setup.sh" --home "$LENS_HOME"'
+            } else {
+              & $powershell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$env:LENS_SETUP/setup.ps1" --home $env:LENS_HOME
+            }
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $launcher = Join-Path $env:LENS_HOME 'bin/dreaming-lens.ps1'
+          foreach ($arguments in @(@('--version'), @('doctor'), @('image', 'generate', '--prompt', 'An illuminated tidal observatory above a lantern-lit night market', '--dry-run', '--output-dir', "$env:LENS_HOME/art"))) {
+            & $powershell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File $launcher @arguments
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          if (Test-Path -LiteralPath "$env:LENS_HOME/art") { throw 'Dry-run created output' }
+          $runtime = @(Get-ChildItem -LiteralPath "$env:LENS_HOME/runtime" -Directory)
+          if ($runtime.Count -ne 1) { throw 'Expected one private runtime after repeat setup' }
+          "OPENAI_TOOLS_TEST_PYTHON=$($runtime[0].FullName)/Scripts/python.exe" >> $env:GITHUB_ENV
+      - name: Installed launcher, offline SDK, detached jobs and recovery
+        shell: pwsh
+        run: |
+          $base = Join-Path $env:USERPROFILE ('lens-installed-' + [guid]::NewGuid().ToString('N'))
+          uv run --no-sync pytest --basetemp "$base" tests/test_job_entrypoints.py tests/test_windows_native_jobs.py
+          exit $LASTEXITCODE
+      - name: Report Windows tools even when installation fails
+        if: always()
+        shell: pwsh
+        run: |
+          [Environment]::OSVersion.Version
+          $PSVersionTable.PSVersion
+          git --version
+          uv --version

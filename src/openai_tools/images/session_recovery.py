@@ -10,6 +10,7 @@ from typing import Any
 
 from ..accounting import AccountingStore
 from ..jobs.store import TERMINAL, JobStore
+from ..storage import check_paths
 from .client import ImageError
 from .conversation import _result, usage_envelope
 from .pricing import estimate_image_usage
@@ -44,6 +45,7 @@ def resume(session_id: str, *, jobs_dir: Path) -> dict[str, Any]:
 def _recover(store: JobStore, job: dict[str, Any]) -> None:
     manifest_path = Path(job["output_dir"]) / "manifest.json"
     response_path = store.directory(job["job_id"]) / "response.json"
+    check_paths([(manifest_path, False), (response_path, True)])
     if job["state"] not in TERMINAL or not manifest_path.is_file():
         return
     receipt = {**json.loads(manifest_path.read_text()), "manifest": str(manifest_path)}

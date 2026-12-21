@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
-import stat
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -14,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from ..storage import database
 from .estimates import CostEstimate
 from .reconciliation import read as read_reconciliation
 from .reconciliation import receipt as reconciliation_receipt
@@ -75,16 +74,7 @@ class AccountingStore:
     """Stores estimates and observations in short SQLite transactions."""
 
     def __init__(self, path: str | Path) -> None:
-        self.path = Path(path).expanduser().resolve()
-        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        try:
-            descriptor = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except FileExistsError:
-            if not stat.S_ISREG(self.path.stat().st_mode):
-                raise ValueError("accounting database must be a regular file") from None
-        else:
-            os.close(descriptor)
-        self.path.chmod(0o600)
+        self.path = database(Path(path))
         with self._transaction() as connection:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version not in (0, 1):

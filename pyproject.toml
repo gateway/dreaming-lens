@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "openai-tools-images"
-version = "0.2.0"
+version = "0.2.1"
 description = "Dreaming Lens: direct OpenAI image workflows for Python and coding agents"
 authors = [{ name = "Dreaming Computers", email = "info@DreamingComputers.com" }]
 readme = "packaging/PYPI.md"
@@ -31,16 +31,20 @@ dev = ["pytest>=9,<10", "ruff>=0.14,<1", "httpx2>=2.17,<3", "mypy>=1.19,<2", "sh
 
 [tool.hatch.build.targets.sdist]
 include = [
+    "/.gitattributes",
     "/src/openai_tools",
     "/pyproject.toml",
     "/LICENSE",
     "/packaging/PYPI.md",
     "/packaging/codex",
     "/packaging/claude",
+    "/packaging/hermes",
+    "/packaging/hermes_catalog",
     "/skills/create",
     "/skills/setup",
     "/scripts/sync_skills.py",
     "/scripts/build_plugins.py",
+    "/scripts/build_hermes_catalog.py",
     "/uv.lock",
     "/Makefile",
 ]

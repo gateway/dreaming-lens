@@ -1,5 +1,7 @@
 {
-  "SKILL.md": "7069f58e63fb37d379e51d05b5de9a35405b91c88db3fdc3b8d6fea56cf48262",
-  "scripts/setup.py": "bcc1879d49b113a46f6d4cd2b4ceea2df92a7b34beef1f6fbbdde5f271d11565",
-  "scripts/setup.sh": "6098f17e75261053c54f9830ee164bc67abaf74dd1cd1e859c5738eec79b7b45"
+  "SKILL.md": "167a8e416187e54566ec07ac3246c31f6693968ad7ddb80a461c1b89c0b6858d",
+  "scripts/setup.ps1": "2b83b97af0eb77c34467b35ee3edb99af6afe67d9a42ab66a794161d7031b6ac",
+  "scripts/setup.py": "8da635daee1a88ab7aa1223bee118b4b922290484e8f0cd8fc6537120dde8a41",
+  "scripts/setup.sh": "3ca2ac624e7e95dc8abc6e2e0e5a2bbba9d30737e12e003ff2b2401eeb56efd2",
+  "scripts/windows-security.ps1": "e547d5640ec7350446a24fab352940e4f116d509810809d2de802ca455b22cb5"
 }

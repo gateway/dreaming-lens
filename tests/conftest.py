@@ -8,7 +8,8 @@ def isolated_accounting_database(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def isolated_credentials(monkeypatch):
+def isolated_credentials(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
     from openai_tools import credentials
 
     class EmptyStore:

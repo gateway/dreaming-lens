@@ -4,6 +4,31 @@ set -eu
 umask 077
 
 fail() { printf 'Dreaming Lens Setup: %s\n' "$1" >&2; exit 1; }
+# Git Bash/MSYS delegates to native PowerShell before POSIX tools or paths are used.
+case "$(uname -s)" in
+    MINGW*|MSYS*)
+        script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+        native_script=$(cygpath -w "$script_dir/setup.ps1")
+        system_root=${SYSTEMROOT:-${SystemRoot:-}}
+        [ -n "$system_root" ] || fail '[powershell-host] Windows system directory unavailable.'
+        system_root=$(cygpath -u "$system_root")
+        # Sysnative reaches the 64-bit host from a 32-bit MSYS process.
+        powershell="$system_root/Sysnative/WindowsPowerShell/v1.0/powershell.exe"
+        if [ ! -x "$powershell" ]; then
+            powershell="$system_root/System32/WindowsPowerShell/v1.0/powershell.exe"
+        fi
+        [ -x "$powershell" ] || fail '[powershell-host] Native Windows PowerShell unavailable.'
+        native_modules=$(cygpath -w "$system_root/System32/WindowsPowerShell/v1.0/Modules")
+        # An intermediate Bash inherits PS7 modules that Windows PowerShell cannot load.
+        unset PSModulePath PSMODULEPATH
+        if [ "$#" -eq 2 ] && [ "$1" = --home ]; then
+            native_home=$(cygpath -aw "$2")
+            PSModulePath="$native_modules" MSYS2_ARG_CONV_EXCL='*' exec "$powershell" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$native_script" --home "$native_home"
+        fi
+        PSModulePath="$native_modules" MSYS2_ARG_CONV_EXCL='*' exec "$powershell" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$native_script" "$@"
+        ;;
+esac
+
 lens_home="${HOME:?HOME must be set}/.local/share/dreaming-lens"
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -116,4 +141,4 @@ safe_directory "$tools/python"
 env -i HOME="$HOME" PATH="$PATH" LANG="${LANG:-C}" \
     UV_CACHE_DIR="$tools/cache" UV_PYTHON_INSTALL_DIR="$tools/python" \
     "$uv" run --no-project --no-config --no-env-file --managed-python --python 3.11 \
-    "$script_dir/setup.py" --home "$lens_home" --uv "$uv"
+    python -I "$script_dir/setup.py" --home "$lens_home" --uv "$uv"

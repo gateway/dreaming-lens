@@ -22,7 +22,7 @@ sys.dont_write_bytecode = previous_bytecode
 
 def write_bundle(runtime, content=b"offline wheel fixture"):
     runtime.mkdir(exist_ok=True)
-    wheel = runtime / "openai_tools_images-0.2.0-py3-none-any.whl"
+    wheel = runtime / "openai_tools_images-0.2.1-py3-none-any.whl"
     wheel.write_bytes(content)
     (runtime / "requirements.txt").write_text("offline-fixture==1\n")
     files = {p.name: setup.checksum(p) for p in (wheel, runtime / "requirements.txt")}
@@ -217,6 +217,7 @@ def test_public_launcher_and_legacy_launcher_share_runtime_and_preserve_key(
             return stored[(service, account)]
 
     monkeypatch.setattr(credentials, "_backend", Backend)
+    credentials.select_storage("keychain")
     launcher = setup.install(home, runtime, "uv")
     assert launcher.name == "dreaming-lens"
     legacy = home / "bin/openai-tools"
@@ -247,3 +248,128 @@ def test_public_launcher_conflict_does_not_replace_legacy_install(installation, 
     assert conflict.read_text() == "user customization\n"
     assert legacy.read_bytes() == before
     assert len(calls) == 4
+
+
+@pytest.mark.parametrize("storage", ["file", "keychain"])
+def test_refresh_preserves_explicit_storage_choice_and_file_record(installation, storage):
+    from openai_tools import credential_file, credentials
+
+    runtime, home, calls = installation
+    credentials.save_key("synthetic-upgrade-key")
+    credentials.select_storage(storage)
+    settings = Path.home() / ".config/dreaming-lens/credentials.json"
+    before = settings.read_bytes()
+    setup.install(home, runtime, "uv")
+    write_bundle(runtime, b"new runtime fixture")
+    setup.install(home, runtime, "uv")
+    assert settings.read_bytes() == before
+    assert credential_file.load().storage == storage
+    assert credential_file.load().key == "synthetic-upgrade-key"
+
+
+def test_requirements_checksum_is_exact_even_after_git_crlf_conversion(installation):
+    runtime, home, calls = installation
+    requirements = runtime / "requirements.txt"
+    requirements.write_bytes(requirements.read_bytes().replace(b"\n", b"\r\n"))
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        setup.install(home, runtime, "uv")
+    assert calls == [] and not home.exists()
+
+
+def test_setup_lock_is_nonblocking_and_retains_existing_lock(installation):
+    runtime, home, calls = installation
+    home.mkdir()
+    lock = home / ".setup.lock"
+    lock.mkdir()
+    with pytest.raises(ValueError, match="Setup may be running"):
+        setup.install(home, runtime, "uv")
+    assert lock.is_dir() and calls == []
+
+
+def test_posix_existing_lock_file_upgrades_and_contention_is_nonblocking(installation):
+    import fcntl
+
+    runtime, home, calls = installation
+    home.mkdir()
+    lock = home / ".setup.lock"
+    lock.write_bytes(b"legacy lock file")
+    before = lock.stat().st_ino
+    setup.install(home, runtime, "uv")
+    assert lock.read_bytes() == b"legacy lock file" and lock.stat().st_ino == before
+    with lock.open("a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(ValueError, match="Setup may be running"):
+            setup.install(home, runtime, "uv")
+        contender = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-c",
+                "import runpy,sys; from pathlib import Path; "
+                "runpy.run_path(sys.argv[1])['install']"
+                "(Path(sys.argv[2]), Path(sys.argv[3]), 'uv')",
+                str(SCRIPT),
+                str(home),
+                str(runtime),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        assert contender.returncode == 1 and "Setup may be running" in contender.stderr
+    setup.install(home, runtime, "uv")
+    assert len(calls) == 4
+
+
+def test_windows_acl_helper_keeps_os_metadata_and_pins_inbox_modules(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(setup.sys, "platform", "win32")
+    monkeypatch.setenv("SYSTEMROOT", str(tmp_path / "Windows"))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "application data"))
+    monkeypatch.setenv("PSMODULEPATH", "incompatible-parent-modules")
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-do-not-inherit")
+    monkeypatch.setenv("UV_INDEX_URL", "untrusted-index")
+    monkeypatch.setattr(setup, "run", lambda arguments, environment: calls.append(environment))
+    setup.safe_directory(tmp_path / "private directory")
+    assert calls[0]["APPDATA"] == str(tmp_path / "application data")
+    assert calls[0]["PSMODULEPATH"] == str(
+        tmp_path / "Windows/System32/WindowsPowerShell/v1.0/Modules"
+    )
+    assert "OPENAI_API_KEY" not in calls[0] and "UV_INDEX_URL" not in calls[0]
+
+
+def test_windows_launcher_limits_console_suppression_to_image_and_job_commands(monkeypatch):
+    monkeypatch.setattr(setup.sys, "platform", "win32")
+    launcher = setup.launcher_bytes("synthetic-runtime").decode()
+    policy = "$args.Count -gt 0 -and $args[0] -in @('image', 'jobs', 'sessions')"
+    assert "$start.CreateNoWindow = " + policy in launcher
+    assert "$start.UseShellExecute = $false" in launcher
+    assert "RedirectStandardInput" not in launcher and "RedirectStandardError" not in launcher
+
+
+@pytest.mark.parametrize("marker", ["different-identity", ""])
+def test_stale_runtime_receipt_is_rejected_without_reinstalling(installation, marker):
+    runtime, home, calls = installation
+    launcher = setup.install(home, runtime, "uv")
+    before = launcher.read_bytes()
+    ready = home / "runtime" / setup.bundle(runtime)[0] / ".ready"
+    ready.write_text(marker)
+    with pytest.raises(ValueError, match="marker or executable invalid"):
+        setup.install(home, runtime, "uv")
+    assert ready.read_text() == marker and launcher.read_bytes() == before
+    assert len(calls) == 4
+
+
+def test_rollback_reuses_retained_runtime_and_preserves_newer_one(installation):
+    runtime, home, calls = installation
+    launcher = setup.install(home, runtime, "uv")
+    original = launcher.read_bytes()
+    old_identity = setup.bundle(runtime)[0]
+    write_bundle(runtime, b"incompatible same-version wheel")
+    new_identity = setup.bundle(runtime)[0]
+    setup.install(home, runtime, "uv")
+    assert launcher.read_bytes() != original and len(calls) == 8
+    write_bundle(runtime)
+    setup.install(home, runtime, "uv")
+    assert launcher.read_bytes() == original and len(calls) == 8
+    assert {path.name for path in (home / "runtime").iterdir()} == {old_identity, new_identity}

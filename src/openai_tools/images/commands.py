@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ..accounting import AccountingStore
+from ..storage import private_directory
 from . import (
     ImageError,
     ImageOptions,
@@ -101,8 +102,7 @@ def run(args: argparse.Namespace, client_factory: Any) -> int:
             args.output_dir.mkdir(parents=True, exist_ok=True)
             run_dir = Path(tempfile.mkdtemp(prefix="image-", dir=args.output_dir)).resolve()
             if request.operation == "edit":
-                args.private_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
-                args.private_dir.chmod(0o700)
+                private_directory(args.private_dir)
                 snapshot_dir = Path(tempfile.mkdtemp(prefix="edit-", dir=args.private_dir))
                 request.snapshot(snapshot_dir)
             previews = PreviewWriter(run_dir)

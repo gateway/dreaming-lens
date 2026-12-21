@@ -89,5 +89,19 @@ def test_check_missing_or_network_never_claims_invalid_key(monkeypatch, capsys, 
         "credential_unavailable" if failure == "missing" else "connection_error"
     )
     assert report["access_verified"] is False
-    assert report["key_source"] == "secure_storage"
+    assert report["key_source"] == "file"
     assert "fake-stored" not in output.out + output.err
+
+
+def test_constructor_failure_is_a_safe_cli_report(monkeypatch, capsys):
+    monkeypatch.setenv("OPENAI_API_KEY", "fake-constructor-key")
+
+    def fail(**kwargs):
+        kwargs["http_client"].close()
+        raise ValueError("fake-constructor-key")
+
+    monkeypatch.setattr(credential_commands, "OpenAI", fail)
+    assert cli.main(["keys", "check"]) == 1
+    output = capsys.readouterr()
+    assert json.loads(output.out)["category"] == "invalid_response"
+    assert "fake-constructor-key" not in output.out + output.err

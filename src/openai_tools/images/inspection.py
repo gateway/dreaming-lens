@@ -11,6 +11,7 @@ from typing import Any
 
 from PIL import Image, ImageOps
 
+from ..storage import check_paths
 from .inputs import _load
 from .lineage import digest, validate_image_hash
 
@@ -83,6 +84,7 @@ def _evidence(path: Path, sha256: str) -> dict[str, Any]:
         "reason": "No matching adjacent saved manifest; costs and lineage unknown.",
     }
     manifest_path = path.parent / "manifest.json"
+    check_paths([(manifest_path, False)])
     if not manifest_path.is_file():
         return evidence
     with manifest_path.open("rb") as source:

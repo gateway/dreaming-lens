@@ -17,23 +17,26 @@ from ..accounting import AccountingStore
 from ..credentials import resolve_key
 from ..images.accounting import ImageAccounting
 from ..images.requests import ImageRequest
+from ..storage import check_paths, private_directory
+from .processes import claim, creation_flags
 from .store import TERMINAL, JobStore
 
 
 def submit(
     request: ImageRequest, *, jobs_dir: Path, output_dir: Path, accounting_db: Path
 ) -> dict[str, Any]:
+    check_paths([(jobs_dir, True), (output_dir, False), (accounting_db, True)])
     key = resolve_key()
     if request.session and request.session.parent_job_id and not accounting_db.is_file():
         raise ValueError("Original session ledger unavailable; restore it before continuing.")
     store = JobStore(jobs_dir)
     job_id = str(uuid.uuid4())
     directory = store.directory(job_id)
-    directory.mkdir(mode=0o700)
+    private_directory(directory)
     fingerprint = request.snapshot(directory)
     output_dir.mkdir(parents=True, exist_ok=True)
     destination = (output_dir / job_id).resolve()
-    destination.mkdir(mode=0o700)
+    private_directory(destination)
     ledger = AccountingStore(accounting_db)
     accounting = ImageAccounting(
         request.options.model, "session" if request.session else request.operation, ledger
@@ -76,7 +79,8 @@ def submit(
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            start_new_session=True,
+            start_new_session=sys.platform != "win32",
+            creationflags=creation_flags(),
             env=None if "OPENAI_API_KEY" in os.environ else {**os.environ, "OPENAI_API_KEY": key},
         )
     except OSError:
@@ -87,21 +91,9 @@ def submit(
 def status(job_id: str, *, jobs_dir: Path) -> dict[str, Any]:
     store = JobStore(jobs_dir)
     record = store.read(job_id)
+    check_paths([(Path(record["output_dir"]), False)])
     if record["state"] in ("running", "saving"):
-        with store.claim(job_id) as acquired:
-            if acquired:
-                record = store.read(job_id)
-                if record["state"] in ("running", "saving"):
-                    record = store.update(
-                        job_id,
-                        state=(
-                            "unknown_outcome"
-                            if record["dispatched"] and record["state"] != "saving"
-                            else "interrupted"
-                        ),
-                        message="Worker stopped. Inspect retained evidence; "
-                        "no request was replayed.",
-                    )
+        record = _recover(store, job_id, store.claim_path(job_id))
     _accounting_evidence(record)
     try:
         record["retained_files"] = sorted(
@@ -113,6 +105,21 @@ def status(job_id: str, *, jobs_dir: Path) -> dict[str, Any]:
             "Output directory unavailable; inspect its saved path."
         )
     return _public(record)
+
+
+def _recover(store: JobStore, job_id: str, lock_path: Path) -> dict[str, Any]:
+    with claim(lock_path) as acquired:
+        record = store.read(job_id)
+        if acquired and record["state"] in ("running", "saving"):
+            record = store.update(
+                job_id,
+                state="unknown_outcome"
+                if record["dispatched"] and record["state"] != "saving"
+                else "interrupted",
+                message="Worker stopped. Inspect retained evidence; no request was replayed. "
+                "Remote work and charges may continue.",
+            )
+        return record
 
 
 def _public(record: dict[str, Any]) -> dict[str, Any]:
@@ -147,12 +154,17 @@ def watch(
     if after < 0 or interval <= 0:
         raise ValueError("after must be nonnegative and interval positive")
     store = JobStore(jobs_dir)
+    # Validate once inside the private state tree; polling uses SQLite and OS locks only.
+    lock_path = store.claim_path(job_id)
     while True:
-        current = status(job_id, jobs_dir=jobs_dir)
+        current = store.read(job_id)
+        if current["state"] in ("running", "saving"):
+            current = _recover(store, job_id, lock_path)
         for event in store.events(job_id, after):
             after = event["sequence"]
             yield _public(event)
         if current["state"] in TERMINAL:
+            _accounting_evidence(current)
             return
         time.sleep(interval)
 

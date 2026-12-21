@@ -34,7 +34,10 @@ def hidden_setup(executable, environment, key, *, cwd):
                 sent = True
             if process.poll() is not None:
                 while select.select([master], [], [], 0)[0]:
-                    transcript += os.read(master, 65536)
+                    chunk = os.read(master, 65536)
+                    if not chunk:
+                        break
+                    transcript += chunk
                 if key.encode() in transcript:
                     raise AssertionError("Credential leaked into terminal output")
                 return process.returncode, transcript.decode()

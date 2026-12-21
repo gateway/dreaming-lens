@@ -5,11 +5,63 @@ description: Create and edit images with GPT Image 2.6 Flare or Sunburst. Use fo
 
 # Dreaming Lens Create
 
-Discover `dreaming-lens` on PATH or the standard managed launcher `$HOME/.local/share/dreaming-lens/bin/dreaming-lens`; use its absolute executable path consistently. Check `--version` (this bundle expects 0.2.0), `image generate --help`, `sessions --help`, `keys --help` and keyless `doctor` before reusing it. Run commands yourself. It uses the official Python SDK with a process environment key or supported OS secure storage, independently of an OpenAI CLI or host login. If missing or incompatible, point to the explicitly invoked Dreaming Lens `setup` skill. Discovery or an image request alone does not install software.
+Choose exactly one platform branch using the OS where commands execute, then
+continue with Shared checks and connection rules. A remote Linux backend uses
+the macOS/Linux branch even when the chat app runs on Windows.
 
-For missing credentials, direct the user to run `dreaming-lens keys set` themselves in a local terminal with hidden input, or configure `OPENAI_API_KEY` through their secure launcher for automation. Keep key contents outside agent context: never request/read keys, pass them as arguments, inspect credential files/storage directly, or automate key entry. `keys status` reports presence only; unavailable storage is not absence. `doctor` leaves OS storage `not_checked`. Setup makes no API call and proves no provider access or credit. Ordinary image execution uses the credential loader without exposing the current key; a configured key needs no replacement.
+## Windows 11 x64
 
-For an explicit connection/authentication verification request, run the selected executable's `keys check`. It makes one `GET https://api.openai.com/v1/models` with a 10-second timeout and no retries, images or inference. Report only its safe result: category, HTTP status, request ID, key source and `access_verified`. Success verifies model discovery only; `image_access` stays `unverified` and `balance` stays `unknown`. A 401/403 may reflect endpoint, project or IP restrictions, not a globally invalid key. After an authentication failure, explain this check and invite an explicit verification request; never run it automatically on discovery, setup or an image request alone. Keep uncertain image outcomes for recovery rather than retrying a paid call.
+On Windows 11 x64, discover the managed launcher at
+`$env:LOCALAPPDATA\DreamingComputers\DreamingLens\bin\dreaming-lens.ps1` or
+the path returned by Setup. Invoke it with `powershell.exe -NoProfile
+-ExecutionPolicy RemoteSigned -File "<resolved-launcher>"`. The native runtime
+includes direct images, detached jobs, sessions, accounting and `keys check`.
+Windows uses only native Credential Manager for the current user on this machine,
+without plaintext storage, fallback or migration. Selection writes no settings file
+and reads no key; `file` and `keychain` selections are refused. `keys select windows`
+confirms this fixed selection. If requested, give
+the human a resolved launcher command for hidden `keys set` in their own console;
+never read or automate key contents. Environment key precedence is unchanged.
+Preflight accepts local user-profile paths with safe ACLs and rejects reparse
+points, hardlinks, device and stream names before input reads. Doctor never reads
+stored keys. State directories use private inheritable ACLs; SQLite and worker
+claims remain local. Cancellation stops local work; remote work/charges may
+continue. After interruption, inspect job status and retained files; never replay
+a dispatched job. Native acceptance remains unverified unless separately recorded.
+An image request does not authorize installation; use explicitly invoked Setup if
+needed. Do not bypass a machine execution-policy restriction. Git Bash on native Windows
+uses this Windows branch, the PowerShell launcher and Credential Manager; it does
+not use the macOS/Linux credential instructions. In all shared steps below, use
+that launcher and native absolute user-profile paths.
+
+## macOS and Linux
+
+Use this branch only when commands execute on macOS or supported Linux.
+
+Discover `dreaming-lens` on PATH or the standard managed launcher `$HOME/.local/share/dreaming-lens/bin/dreaming-lens`; use its absolute executable path consistently. It uses the official Python SDK with an environment key or the selected local storage (default unencrypted user-permission-protected file, optional OS storage), independently of an OpenAI CLI or host login. If missing or incompatible, point to the explicitly invoked Dreaming Lens `setup` skill. Discovery or an image request alone does not install software.
+
+For missing credentials, direct the user to run `dreaming-lens keys set` themselves in a local terminal with hidden input, or configure `OPENAI_API_KEY` through their secure launcher for automation. Keep key contents outside agent context: never request/read keys, pass them as arguments, inspect credential files/storage directly, or automate key entry. Default storage is an unencrypted user-permission-protected file at `$HOME/.config/dreaming-lens/credentials.json`, readable by other programs running as the same user. Optional OS storage requires explicit `keys select keychain` and may prompt; legacy OS keys remain untouched until selected. `keys select file` switches back without migration/deletion; choice survives updates. `keys status` reports presence only; unavailable storage is not absence. `doctor` reports `stored_key: not_checked` and checks only environment presence. Setup makes no API call and proves no provider access or credit. Ordinary image execution uses the credential loader without exposing the current key; a configured key needs no replacement.
+
+Keep an explicitly chosen standalone environment and its executable. Otherwise a
+compatible managed launcher can serve Codex, Claude and standalone terminal use
+for the same OS user on this machine, without a second runtime installation.
+Preserve explicit state paths and credential choices when changing hosts; never
+share homes, credentials or sessions across OS accounts.
+
+## Shared checks and connection rules
+
+Use only the launcher and credential storage from your selected platform branch.
+Check `--version` (the runtime expects 0.2.0), `image generate --help`, `sessions --help`,
+`keys --help`, `keys select --help` and keyless `doctor` before reusing it. Successful
+`keys select --help` is required even at version 0.2.0; older same-version runtimes
+need an explicit Setup refresh. Run commands yourself. Keep key contents outside
+agent context: never request/read keys, pass them as arguments, inspect credential
+files/storage or clipboard, or automate key entry. An environment key from the user's
+secure launcher takes precedence on both platforms. Doctor never reads stored keys;
+presence proves neither provider access nor credit. Keep a configured key unless
+the user chooses replacement.
+
+For an explicit connection/authentication verification request, run the selected executable's `keys check`. It makes one `GET https://api.openai.com/v1/models` with a 10-second timeout and no retries, images or inference. Report only its safe result: category, HTTP status, request ID, key source and `access_verified`. Success verifies model discovery only; `image_access` stays `unverified` and `balance` stays `unknown`. A 401/403 may reflect endpoint, project or IP restrictions, not a globally invalid key. Before the first paid image after setup, or after an authentication failure, explain this check and invite an explicit verification request; never run it automatically on discovery, setup or an image request alone. Keep uncertain image outcomes for recovery rather than retrying a paid call.
 
 ## Choose your workflow
 
@@ -20,7 +72,7 @@ For an explicit connection/authentication verification request, run the selected
 
 ## Keep files and history together
 
-Run `dreaming-lens doctor --output-dir /absolute/artwork` keylessly. It reports executable/platform, credential presence and resolved paths without writing or contacting the provider. Read command `--help` for the installed interface.
+Use your platform's resolved launcher to run `doctor --output-dir "<absolute-artwork-directory>"` keylessly. It reports executable/platform, environment key presence and resolved paths without writing or contacting the provider. Read command `--help` for the installed interface.
 
 Preserve known absolute jobs, session and accounting locations. Explicit `--jobs-dir` / `--accounting-db` override their `OPENAI_TOOLS_JOBS_DIR` / `OPENAI_TOOLS_ACCOUNTING_DB` environment values, which override `OPENAI_TOOLS_HOME/jobs` / `OPENAI_TOOLS_HOME/accounting.sqlite3`. All environment paths must be absolute. Without a configured home the legacy default is the current directory's `.openai-tools/`; changing directories can select different history. Choose or recover the intended paths before `accounting status`, which can create an empty ledger. A missing old store means unavailable evidence, not a new account or zero spending. Never copy/merge history implicitly.
 

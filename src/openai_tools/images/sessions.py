@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ..jobs.store import TERMINAL, JobStore
+from ..storage import check_paths
 from .conversation_pricing import session_costs
 
 
@@ -121,7 +122,9 @@ def reconcile(store: JobStore, session_id: str) -> dict[str, Any]:
 
 
 def _validate_receipt(job: dict[str, Any], receipt: dict[str, Any]) -> None:
+    check_paths([(Path(receipt["manifest"]), False)])
     manifest = json.loads(Path(receipt["manifest"]).read_text())
+    check_paths([(Path(path), False) for path in manifest.get("images", [])])
     if (
         manifest.get("status") != "complete"
         or manifest.get("session", {}).get("session_id") != job["session"]["session_id"]

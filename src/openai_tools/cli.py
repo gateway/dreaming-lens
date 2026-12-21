@@ -31,7 +31,7 @@ class _ArgumentParser(argparse.ArgumentParser):
 
 def _parser() -> _ArgumentParser:
     parser = _ArgumentParser(prog="dreaming-lens")
-    parser.add_argument("--version", action="version", version="dreaming-lens 0.2.0")
+    parser.add_argument("--version", action="version", version="dreaming-lens 0.2.1")
     commands = parser.add_subparsers(dest="resource", required=True)
     configuration.add_parser(commands)
     credential_commands.add_parser(commands)

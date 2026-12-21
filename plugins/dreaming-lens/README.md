@@ -35,8 +35,15 @@ uv or change PATH. First use needs internet access. Setup makes no image or
 authentication request.
 
 Setup supplies one resolved local terminal command ending in
-`dreaming-lens keys set`. Run it yourself; key input is hidden and stored in macOS
-Keychain or Linux Secret Service. Never paste keys into chat. Keep an existing
+`dreaming-lens keys set`. Run it yourself; key input is hidden. On macOS/Linux the default is an
+**unencrypted** file protected by user permissions at
+`$HOME/.config/dreaming-lens/credentials.json`, outside the plugin cache. Other
+programs running as your user can read it. On macOS/Linux, optional OS storage requires
+`dreaming-lens keys select keychain` first and may prompt. Existing OS keys remain
+untouched until explicitly selected. `keys select file` switches back; selection
+survives updates and preserves both records. Request an explicit connection check
+before the first paid image; it verifies model discovery only, not image access
+or balance. Never paste keys into chat. Keep an existing
 configured key. Codex and ChatGPT host billing is separate from OpenAI API credits.
 
 Choose `$dreaming-lens:create` and try:
@@ -47,7 +54,11 @@ Choose `$dreaming-lens:create` and try:
 Then keep directing it: “Change the clouds to a rose-colored dawn. Keep the
 observatory, framing and settings. Save a new version.”
 
-Setup supports macOS and glibc Linux on Intel/ARM64. Windows is unsupported.
+Setup supports macOS and glibc Linux on Intel/ARM64. The Windows 11 x64
+PowerShell runtime includes local Credential Manager, direct images, detached jobs,
+sessions, accounting and connection checks; follow the Windows branch in Setup/Create.
+Windows has no plaintext credential fallback. Native Windows acceptance remains
+unverified; installation makes no provider call.
 Linux secure key storage remains unverified. Use a local Codex chat; cloud and
 remote environments have not been verified for this local runtime and key
 storage. Model access and available credit remain unknown until checked separately.

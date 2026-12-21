@@ -40,6 +40,7 @@ def storage(monkeypatch):
     store = MemoryStore()
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setattr(credentials, "_backend", lambda: store)
+    credentials.select_storage("keychain")
     return store
 
 

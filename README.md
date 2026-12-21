@@ -61,8 +61,15 @@ may need to refresh newly installed plugins. First setup needs internet.
 
 **3. Add your key privately, then create.** Setup gives you one local terminal
 command ending in `dreaming-lens keys set`. Run it and enter your key in hidden
-input, never in chat. The key is stored in macOS Keychain or Linux Secret Service.
-Keep an existing configured key. Then choose **Create** and try a brief below;
+input, never in chat. On macOS/Linux the default is an **unencrypted** user-permission-protected
+file at `$HOME/.config/dreaming-lens/credentials.json`, outside the plugin cache.
+Other programs running as your user can read it. On macOS/Linux, optional OS storage requires
+`dreaming-lens keys select keychain` first and may prompt; existing OS keys are
+untouched until explicitly selected. `keys select file` switches back, preserving
+both records and remembering your choice across updates.
+Keep an existing configured key. Request an explicit connection check before your
+first paid image; it verifies model discovery only, not image access or balance.
+Then choose **Create** and try a brief below;
 keep directing the result in everyday language. Your agent saves the originals.
 
 ## Six places to start
@@ -126,13 +133,29 @@ costs and narrower controls.
 > OpenAI API credits are separate from Claude, Codex and ChatGPT host billing.
 > Model access depends on your account. Cost estimates are not an authoritative balance.
 
-Setup supports macOS and glibc Linux on Intel/ARM64; Windows is unsupported.
+Setup supports macOS and glibc Linux on Intel/ARM64. Windows 11 x64 uses
+PowerShell and Windows Credential Manager, with no plaintext credential fallback.
+Follow the Windows branch in Setup/Create. Native Windows acceptance remains
+unverified; offline platform tests do not establish host acceptance.
 Linux secure key storage remains unverified. Use a local Claude Code or Codex
 session: chat-only, Cowork, cloud and remote environments have not been verified
 for this local runtime and key storage. Host previews and downloads vary.
 See the [Claude](packaging/claude/README.md) and [Codex](packaging/codex/README.md) guides.
 
-**Dreaming Lens v0.2.0** · [MIT License](LICENSE) · © 2026 Dreaming Computers
+## Hermes packages
+
+The [portable Hermes package](packaging/hermes/README.md) uses the standalone
+runtime and terminal key setup. The separate [native Hermes development
+preview](packaging/hermes_catalog/README.md), version `0.3.0-dev.12`, uses
+profile-owned settings and per-request approval. Neither is a Marketplace
+admission claim. Maintainers build native source with
+`make hermes-catalog-plugin`; use a separate project QA environment, never the
+Hermes interpreter. A separate Hermes profile isolates configuration and data,
+not Python packages. See the native guide for dependency bounds and the Rule 9
+host-API limitations; real-host rendering, delivery and paid acceptance remain
+unverified.
+
+**Dreaming Lens v0.2.1** · [MIT License](LICENSE) · © 2026 Dreaming Computers
 
 [DreamingComputers.com](https://DreamingComputers.com) ·
 [@dreamingcomputers](https://www.instagram.com/dreamingcomputers/) ·

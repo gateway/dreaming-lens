@@ -9,7 +9,7 @@ credits, including Anthropic billing, are separate.
 The Python import is `openai_tools`; the command is `dreaming-lens` (`openai-tools` remains a compatible alias). Run
 `openai-tools --help` for commands. API requests may incur provider charges.
 
-Dreaming Lens v0.2.0 is published by Dreaming Computers under the
+Dreaming Lens v0.2.1 is published by Dreaming Computers under the
 [MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE),
 copyright 2026 Dreaming Computers.
 [Source and releases](https://github.com/gateway/dreaming-lens).
@@ -23,8 +23,9 @@ First use needs internet access to GitHub and PyPI. Plugin users need no manual
 tool installation, clone, build, Python environment or PATH changes.
 
 Python users can install a release wheel into their chosen Python environment.
-Python 3.11+ and POSIX process/file-lock support are required; Windows CLI is
-unsupported. Choose an absolute private `OPENAI_TOOLS_HOME` outside that environment
+Python 3.11+ is required. Windows 11 x64 uses PowerShell and Windows
+Credential Manager; no plaintext credential fallback is available. Native Windows
+acceptance remains unverified. Choose an absolute private `OPENAI_TOOLS_HOME` outside that environment
 or any plugin cache, then run `openai-tools --version` and keyless
 `openai-tools doctor`. Preserve the same home and explicit output/jobs/accounting
 paths across contexts and upgrades.
@@ -43,7 +44,8 @@ the stored key. Use `openai-tools keys status` for presence only and
 call and cannot verify access, organization, quota or credit. Never send keys in
 chat, command arguments, plugin files or version control. No clipboard is read.
 
-To verify the connection explicitly after private key entry, run:
+After private key entry, request an explicit connection check before your first
+paid image, or run it yourself:
 
 ```sh
 openai-tools keys check
@@ -60,21 +62,29 @@ key. Setup, discovery, `keys set`, `keys status` and `doctor` never run this che
 automatically. Agents run it only on an explicit connection/authentication
 verification request.
 
-Storage uses the current user's macOS Keychain or Linux Secret Service, under
-service `openai-tools`, account `OPENAI_API_KEY`. All installations share this
-entry. Linux needs an available, unlocked Secret Service in the same D-Bus session;
-Linux native behavior is unverified. OS access may prompt or fail when locked,
-denied or restricted. Windows CLI support is unavailable. No plaintext fallback,
-backend plugins, keyring configuration discovery or credential migration is used.
-Backend/property environment overrides are rejected for storage operations.
+On macOS/Linux the default is `$HOME/.config/dreaming-lens/credentials.json`, outside projects and
+plugin caches. This file is **unencrypted**, protected by user permissions (0600,
+inside a 0700 directory). Other programs running as your user can read it; it is
+not accessible exclusively to the plugin. Unsafe ownership, permissions, symlinks
+or corrupt settings stop the operation without fallback. Replacement is atomic.
+
+Choose optional OS storage explicitly with `openai-tools keys select keychain`
+before `keys set`. macOS Keychain or Linux Secret Service may prompt for access;
+Linux native behavior remains unverified. The shared service `openai-tools`,
+account `OPENAI_API_KEY` is preserved. Existing OS users must select it explicitly;
+new/default setup never looks it up. No key is automatically migrated or deleted.
+`keys select file` returns to file storage. Selection persists across updates and
+preserves the other backend's record. `keys set` replaces and `keys remove`
+removes only the selected record, retaining the choice. There is no silent fallback,
+backend discovery or support for keyring property overrides. Windows uses local Credential Manager rather than this optional backend.
 
 For automation, supply `OPENAI_API_KEY` through your secure process launcher.
 Direct Python callers' `ImageClient(api_key=...)` takes precedence, followed by the
-environment, then OS storage. A defined empty or invalid higher-priority key fails
+environment, then selected storage. A defined empty or invalid higher-priority key fails
 instead of falling back. Local validation checks token safety, not provider access.
 No `.env` is automatically loaded. Administrative `OPENAI_ADMIN_KEY` is separate.
 
-Workers inherit the selected key at launch, including a key resolved from OS
+Workers inherit the selected key at launch, including a key resolved from selected
 storage. Changing/removing a key does not revoke an already running worker's copy;
 revoke compromised keys with the provider. Keys stay out of job files, snapshots,
 receipts and manifests. Environment variables and Python memory are accessible to
@@ -84,8 +94,8 @@ the new one. Failure reports unknown state; check status before retrying.
 
 `keys status` distinguishes absent from unavailable storage and reports whether an
 environment override is defined. It exposes no key prefix, suffix or fingerprint.
-`doctor` checks only environment presence and labels OS storage `not_checked`;
-it never establishes that an OS-stored key is absent. Help, dry runs, inspection,
+`doctor` checks only environment presence and labels credential storage `not_checked`;
+it never establishes that a stored key is absent. Help, dry runs, inspection,
 accounting history and job/session reattachment need no key or OS storage lookup.
 
 Website: [DreamingComputers.com](https://DreamingComputers.com) · Instagram:

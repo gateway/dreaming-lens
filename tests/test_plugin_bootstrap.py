@@ -231,3 +231,49 @@ def test_unsafe_private_directories_and_existing_lock_are_retained(bootstrap, pr
     assert invoke(bootstrap).returncode != 0
     assert protected.lstat().st_mode == before.st_mode
     assert protected.lstat().st_ino == before.st_ino
+
+
+@pytest.mark.parametrize(
+    ("system_directory", "root_variable"), [("System32", "SYSTEMROOT"), ("Sysnative", "SystemRoot")]
+)
+def test_git_bash_delegates_to_native_powershell_before_posix_checks(
+    bootstrap, system_directory, root_variable
+):
+    script, home, env, _ = bootstrap
+    script.write_text(
+        script.read_text().replace("echo Darwin" if MAC else "echo Linux", "echo MINGW64_NT")
+    )
+    tools = Path(env["PATH"])
+    cygpath = tools / "cygpath"
+    cygpath.write_text('#!/bin/sh\nfor last; do :; done\nprintf "%s\\n" "$last"\n')
+    cygpath.chmod(0o700)
+    # PATH may contain a shim. System32 redirection also matters with 32-bit MSYS.
+    poison = tools / "powershell.exe"
+    poison.write_text("#!/bin/sh\nexit 91\n")
+    poison.chmod(0o700)
+    env[root_variable] = str(home.parent / "Windows café")
+    env["PSModulePath"] = "incompatible-parent-modules"
+    powershell = (
+        Path(env[root_variable]) / system_directory / "WindowsPowerShell/v1.0/powershell.exe"
+    )
+    powershell.parent.mkdir(parents=True)
+    powershell.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$@" "arg-conversion=$MSYS2_ARG_CONV_EXCL" '
+        '"module-path=$PSModulePath"\n'
+    )
+    powershell.chmod(0o700)
+    result = invoke(bootstrap)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "RemoteSigned",
+        "-File",
+        str(script.with_suffix(".ps1")),
+        "--home",
+        str(home),
+        "arg-conversion=*",
+        "module-path=" + str(Path(env[root_variable]) / "System32/WindowsPowerShell/v1.0/Modules"),
+    ]
+    assert not home.exists()

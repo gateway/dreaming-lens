@@ -1,4 +1,4 @@
-"""Explicit CLI locations; no configuration or credentials are read from files."""
+"""Explicit CLI state locations and credential-free installation diagnostics."""
 
 from __future__ import annotations
 
@@ -19,14 +19,18 @@ def require_posix() -> None:
 
 
 def configure(args: argparse.Namespace) -> None:
-    require_posix()
+    if sys.platform == "win32":
+        if args.resource == "keys":
+            return  # Credential Manager uses no project files or portable state paths.
+    else:
+        require_posix()
     configured = os.environ.get("OPENAI_TOOLS_HOME")
     home = Path(configured).expanduser() if configured else Path(".openai-tools")
     if configured and not home.is_absolute():
         raise ValueError(
             "OPENAI_TOOLS_HOME must be an absolute path, independent of the working directory."
         )
-    args.private_dir = home.resolve() / "requests"
+    args.private_dir = home / "requests"
     for name, environment, fallback in (
         ("accounting_db", "OPENAI_TOOLS_ACCOUNTING_DB", home / "accounting.sqlite3"),
         ("jobs_dir", "OPENAI_TOOLS_JOBS_DIR", home / "jobs"),
@@ -40,7 +44,13 @@ def configure(args: argparse.Namespace) -> None:
         ):
             raise ValueError(f"{environment} must be an absolute path.")
         path = explicit or configured_path or fallback
-        setattr(args, name, Path(path).expanduser().resolve())
+        setattr(args, name, Path(path).expanduser())
+    if sys.platform == "win32":
+        from . import windows_paths
+
+        windows_paths.check(args, home)
+    for name in ("private_dir", "accounting_db", "jobs_dir"):
+        setattr(args, name, getattr(args, name).resolve())
 
 
 def add_parser(commands: Any) -> None:
@@ -61,6 +71,8 @@ def _check_path(path: Path, *, directory: bool) -> None:
         )
     ancestor = path
     while not ancestor.exists():
+        if ancestor.parent == ancestor:
+            raise ValueError("Configured drive or filesystem root is unavailable.")
         ancestor = ancestor.parent
     if not os.access(ancestor, os.W_OK | (os.X_OK if ancestor.is_dir() else 0)):
         raise ValueError("Configured path is not writable; check permissions.")
@@ -86,6 +98,11 @@ def doctor(args: argparse.Namespace) -> int:
                 "python": sys.version.split()[0],
                 "worker_executable": sys.executable,
                 "platform": sys.platform,
+                **(
+                    {"windows_scope": "native_jobs_and_local_storage"}
+                    if sys.platform == "win32"
+                    else {}
+                ),
                 "api_key_configured": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
                 "stored_key": "not_checked",
                 "paths": {name: str(path) for name, path in paths.items()},
@@ -93,7 +110,7 @@ def doctor(args: argparse.Namespace) -> int:
                 if os.environ.get("OPENAI_TOOLS_HOME")
                 else "project-relative legacy defaults",
                 "note": "No API call or write performed; api_key_configured checks environment "
-                "only. OS storage was not checked; use keys status. "
+                "only. Credential storage was not checked; use keys status. "
                 "Presence does not verify access. "
                 "Filesystem checks are advisory.",
             }

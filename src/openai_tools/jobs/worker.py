@@ -17,6 +17,7 @@ from ..images import ImageClient, ImageError
 from ..images.artifacts import PreviewWriter, save_artifacts
 from ..images.requests import ImageRequest
 from ..images.streaming import ImagePreview
+from ..storage import check_paths
 from .service import release_undispatched
 from .store import TERMINAL, JobStore
 
@@ -33,7 +34,7 @@ def _interrupt(signum: int, frame: FrameType | None) -> None:
 def _cancellation(store: JobStore, job_id: str) -> Iterator[None]:
     """The monitor signals only its own process; no persisted PID can be reused."""
     stopped = threading.Event()
-    previous = signal.signal(signal.SIGTERM, _interrupt)
+    previous = signal.signal(signal.SIGTERM, _interrupt) if os.name != "nt" else None
 
     def monitor() -> None:
         while not stopped.wait(0.1):
@@ -42,6 +43,10 @@ def _cancellation(store: JobStore, job_id: str) -> Iterator[None]:
             except (OSError, sqlite3.Error):
                 continue
             if cancelled:
+                if os.name == "nt":
+                    # Windows SIGTERM bypasses Python handlers. The committed cancel flag
+                    # and released claim let status recover conservatively, without replay.
+                    os._exit(0)
                 os.kill(os.getpid(), signal.SIGTERM)
                 return
 
@@ -52,7 +57,8 @@ def _cancellation(store: JobStore, job_id: str) -> Iterator[None]:
     finally:
         stopped.set()
         watcher.join()
-        signal.signal(signal.SIGTERM, previous)
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
 
 
 def run_worker(job_id: str, *, jobs_dir: Path, client_factory: Any = ImageClient) -> int:
@@ -88,6 +94,7 @@ def run_worker(job_id: str, *, jobs_dir: Path, client_factory: Any = ImageClient
 
 def _execute(store: JobStore, record: dict[str, Any], client_factory: Any) -> None:
     job_id = record["job_id"]
+    check_paths([(Path(record["output_dir"]), True), (Path(record["accounting_db"]), True)])
     request = ImageRequest.load(store.directory(job_id), record["fingerprint"])
     if request.session is not None and not Path(record["accounting_db"]).is_file():
         raise ValueError("Original session ledger unavailable; restore it before continuing.")

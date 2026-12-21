@@ -1,11 +1,10 @@
-"""Private local job state, ordered events and process-lifetime claims (POSIX)."""
+"""Private local job state, ordered events and process-lifetime claims."""
 
 from __future__ import annotations
 
 import json
 import os
 import sqlite3
-import sys
 import time
 import uuid
 from collections.abc import Iterator
@@ -13,24 +12,19 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from ..configuration import require_posix
-
-if sys.platform != "win32":
-    import fcntl
+from ..storage import check_paths, database, private_directory
+from .processes import claim
 
 TERMINAL = {"completed", "failed", "interrupted", "unknown_outcome"}
 
 
 class JobStore:
     def __init__(self, root: str | Path) -> None:
-        require_posix()
+        check_paths([(Path(root), True)])
         self.root = Path(root).expanduser().resolve()
-        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        self.root.chmod(0o700)
-        self.path = self.root / "jobs.sqlite3"
-        descriptor = os.open(self.path, os.O_CREAT | os.O_WRONLY, 0o600)
-        os.close(descriptor)
-        self.path.chmod(0o600)
+        if os.name != "nt":
+            private_directory(self.root)
+        self.path = database(self.root / "jobs.sqlite3")
         with self.transaction() as connection:
             connection.execute("CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, data TEXT)")
             connection.execute(
@@ -58,18 +52,13 @@ class JobStore:
 
     @contextmanager
     def claim(self, job_id: str) -> Iterator[bool]:
-        # A process death releases flock; no heartbeat guesses or PID reuse races.
-        with (self.directory(job_id) / "claim.lock").open("a+b") as lock:
-            os.chmod(lock.name, 0o600)
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                yield False
-                return
-            try:
-                yield True
-            finally:
-                fcntl.flock(lock, fcntl.LOCK_UN)
+        with claim(self.claim_path(job_id)) as acquired:
+            yield acquired
+
+    def claim_path(self, job_id: str) -> Path:
+        directory = self.directory(job_id)
+        check_paths([(directory, True), (directory / "claim.lock", True)])
+        return directory / "claim.lock"
 
     def create(self, record: dict[str, Any]) -> None:
         with self.transaction() as connection:

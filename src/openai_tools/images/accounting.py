@@ -5,15 +5,38 @@ from __future__ import annotations
 import sqlite3
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 
-from ..accounting import AccountingStore
+from ..accounting.estimates import CostEstimate
 from .pricing import estimate_image_usage
+
+
+class ImageAccountingStore(Protocol):
+    """The existing ledger contract used by synchronous image requests."""
+
+    def start(self, model: str, operation: str, estimate: CostEstimate | None = None) -> str: ...
+
+    def get(self, run_id: str) -> dict[str, Any]: ...
+
+    def finish(
+        self,
+        run_id: str,
+        *,
+        request_id: str | None,
+        usage: dict[str, Any] | None,
+        estimate: CostEstimate,
+        status: str,
+        finished_at: str | None,
+    ) -> dict[str, Any]: ...
 
 
 class ImageAccounting:
     def __init__(
-        self, model: str, operation: str, store: AccountingStore | None, run_id: str | None = None
+        self,
+        model: str,
+        operation: str,
+        store: ImageAccountingStore | None,
+        run_id: str | None = None,
     ) -> None:
         self.model, self.operation, self.store = model, operation, store
         self.started_at = datetime.now(UTC).isoformat()

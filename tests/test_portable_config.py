@@ -54,10 +54,10 @@ def test_doctor_is_keyless_private_and_detects_collisions(tmp_path, monkeypatch,
     assert "directory" in capsys.readouterr().err
 
 
-def test_unsupported_platform_has_clear_cli_error(monkeypatch, capsys):
+def test_windows_storage_is_available_without_provider_access(monkeypatch, capsys):
     monkeypatch.setattr("sys.platform", "win32")
-    assert cli.main(["doctor"]) == 1
-    assert "POSIX" in capsys.readouterr().err
+    assert cli.main(["accounting", "status"]) == 0
+    assert json.loads(capsys.readouterr().out)["totals"]["runs"] == 0
 
 
 def test_persistent_environment_overrides_require_absolute_paths(tmp_path, monkeypatch, capsys):

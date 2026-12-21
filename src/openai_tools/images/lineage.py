@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import sys
 from pathlib import Path
 from typing import Any
+
+from ..storage import check_paths
 
 
 def digest(data: bytes) -> str:
@@ -13,6 +17,7 @@ def digest(data: bytes) -> str:
 
 
 def parent_metadata(path: Path, image_number: int, references: tuple[bytes, ...]) -> dict[str, Any]:
+    check_paths([(path, False)])
     path = path.resolve()
     data = path.read_bytes()
     manifest = json.loads(data)
@@ -30,9 +35,13 @@ def parent_metadata(path: Path, image_number: int, references: tuple[bytes, ...]
     if not isinstance(images[image_number - 1], str):
         raise ValueError("parent artifact must be a file path")
     artifact = Path(images[image_number - 1])
-    artifact = (
-        (path.parent / artifact).resolve() if not artifact.is_absolute() else artifact.resolve()
-    )
+    if sys.platform == "win32":
+        from ..windows_paths import check_name
+
+        if os.name == "nt":
+            check_name(str(artifact))  # Joining first can hide a drive-relative Windows name.
+        check_paths([(path.parent / artifact, False)])
+    artifact = (path.parent / artifact).resolve()
     with artifact.open("rb") as source:
         artifact_data = source.read(50 * 1024 * 1024)
     artifact_digest = digest(artifact_data)

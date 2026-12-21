@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ..storage import check_paths
 from .client import ImageSource, prepare_edit, validate_prompt
 from .conversation import SessionContext
 from .lineage import digest, parent_metadata
@@ -70,6 +71,7 @@ class ImageRequest:
                 )
 
     def snapshot(self, directory: Path) -> str:
+        check_paths([(directory, True)])
         inputs = {}
         for index, data in enumerate(self.images):
             assert isinstance(data, bytes)
@@ -155,13 +157,15 @@ def _save_input(directory: Path, name: str, data: bytes) -> str:
         output.write(data)
         output.flush()
         os.fsync(output.fileno())
-    path.chmod(0o400)
+    if os.name != "nt":
+        path.chmod(0o400)
     return hashlib.sha256(data).hexdigest()
 
 
 def _read_input(directory: Path, name: str, digest: str) -> bytes:
     if Path(name).name != name:
         raise ValueError("invalid snapshot input name")
+    check_paths([(directory / name, True)])
     data = (directory / name).read_bytes()
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("private request/input snapshot changed; dispatch refused")

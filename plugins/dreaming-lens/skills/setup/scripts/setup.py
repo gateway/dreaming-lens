@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import hashlib
 import json
 import os
 import re
 import shutil
+import stat
 import subprocess
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -17,11 +20,86 @@ def checksum(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def safe_directory(path: Path) -> None:
+def reject_link(path: Path) -> None:
     for component in (path, *path.parents):
-        if component.is_symlink():
-            raise ValueError("Setup paths must not contain symlinks.")
-    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if component.is_symlink() or (
+            component.exists()
+            and getattr(component.lstat(), "st_file_attributes", 0)
+            & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
+            raise ValueError("Setup paths must not contain symlinks or reparse points.")
+
+
+def windows_environment() -> dict[str, str]:
+    environment = {
+        name: os.environ[name]
+        for name in (
+            "SYSTEMROOT",
+            "WINDIR",
+            "USERPROFILE",
+            "APPDATA",
+            "LOCALAPPDATA",
+            "PROGRAMFILES",
+            "PROGRAMDATA",
+            "TEMP",
+            "TMP",
+        )
+        if name in os.environ
+    }
+    environment["PSMODULEPATH"] = str(
+        Path(environment["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/Modules"
+    )
+    return environment
+
+
+def safe_directory(path: Path) -> None:
+    reject_link(path)
+    if sys.platform == "win32":
+        powershell = (
+            Path(os.environ["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+        )
+        run(
+            [
+                str(powershell),
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "RemoteSigned",
+                "-File",
+                str(Path(__file__).with_name("windows-security.ps1")),
+                "-Directory",
+                str(path),
+            ],
+            windows_environment(),
+        )
+    else:
+        path.mkdir(parents=True, exist_ok=True, mode=0o700)
+
+
+@contextmanager
+def setup_lock(home: Path) -> Iterator[None]:
+    lock = home / ".setup.lock"
+    reject_link(lock)
+    if lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
+        raise ValueError("Another Setup may be running, or lock is unsafe; existing data retained.")
+    with lock.open("a+b") as stream:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                if stream.tell() == 0:
+                    stream.write(b"\0")
+                    stream.flush()
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise ValueError("Another Setup may be running; existing data retained.") from None
+        # Closing the descriptor releases either OS lock, including after a crash.
+        yield
 
 
 def bundle(root: Path) -> tuple[str, Path, Path]:
@@ -51,6 +129,45 @@ def run(arguments: list[str], environment: dict[str, str]) -> None:
 
 
 def launcher_bytes(identity: str) -> bytes:
+    if sys.platform == "win32":
+        return (
+            "# Dreaming Lens managed launcher.\n"
+            "$ErrorActionPreference = 'Stop'\n"
+            "$start = New-Object Diagnostics.ProcessStartInfo\n"
+            "$start.UseShellExecute = $false\n"
+            "$start.CreateNoWindow = $args.Count -gt 0 -and "
+            "$args[0] -in @('image', 'jobs', 'sessions')\n"
+            "$start.RedirectStandardOutput = $true\n"
+            "$start.StandardOutputEncoding = New-Object Text.UTF8Encoding($false)\n"
+            "$start.EnvironmentVariables['PYTHONIOENCODING'] = 'utf-8'\n"
+            "if (-not $env:OPENAI_TOOLS_HOME) {\n"
+            "    $start.EnvironmentVariables['OPENAI_TOOLS_HOME'] = [IO.Path]::GetFullPath(\n"
+            "        (Join-Path $PSScriptRoot '../state'))\n"
+            "}\n"
+            f"$start.FileName = Join-Path $PSScriptRoot '../runtime/{identity}/"
+            "Scripts/openai-tools.exe'\n"
+            # Quote the Windows argv convention explicitly, including literal quotes,
+            # empty arguments and trailing backslashes. PowerShell 5.1's & loses these.
+            "$start.Arguments = ($args | ForEach-Object {\n"
+            r"""    $value = [regex]::Replace([string]$_, '(\\*)"', '$1$1\"')"""
+            "\n"
+            r"""    '"' + [regex]::Replace($value, '(\\+)$', '$1$1') + '"'"""
+            "\n"
+            "}) -join ' '\n"
+            "try { $process = [Diagnostics.Process]::Start($start) }\n"
+            "catch {\n"
+            "    [Console]::Error.WriteLine('Dreaming Lens launcher failed [runtime-start]. "
+            "Check the managed runtime and permissions; existing data retained.')\n"
+            "    exit 1\n"
+            "}\n"
+            "try {\n"
+            "    while (($line = $process.StandardOutput.ReadLine()) -ne $null) {\n"
+            "        Write-Output $line\n"
+            "    }\n"
+            "    $process.WaitForExit(); exit $process.ExitCode\n"
+            "}\n"
+            "finally { $process.Dispose() }\n"
+        ).encode()
     return (
         "#!/bin/sh\n# Dreaming Lens managed launcher.\nset -eu\n"
         'lens_home=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)\n'
@@ -59,20 +176,21 @@ def launcher_bytes(identity: str) -> bytes:
     ).encode()
 
 
+def runtime_executable(target: Path) -> Path:
+    return target / ("Scripts/openai-tools.exe" if sys.platform == "win32" else "bin/openai-tools")
+
+
 def check_executable(target: Path) -> None:
-    executable = target / "bin/openai-tools"
-    if (target / "bin").is_symlink() or executable.is_symlink():
-        raise ValueError("Refusing runtime bin or entrypoint symlink.")
+    executable = runtime_executable(target)
+    reject_link(executable)
     if not executable.is_file() or not os.access(executable, os.X_OK):
         raise ValueError("Runtime executable unavailable; existing runtimes retained.")
 
 
 def ensure_runtime(target: Path, identity: str, wheel: Path, requirements: Path, uv: str) -> None:
-    if target.is_symlink():
-        raise ValueError("Refusing runtime symlink.")
+    reject_link(target)
     ready = target / ".ready"
-    if ready.is_symlink():
-        raise ValueError("Refusing runtime marker symlink.")
+    reject_link(ready)
     if ready.exists() and ready.read_text().strip() != identity:
         raise ValueError("Runtime marker or executable invalid; completed runtimes retained.")
     if ready.exists():
@@ -92,6 +210,10 @@ def ensure_runtime(target: Path, identity: str, wheel: Path, requirements: Path,
             "UV_PYTHON_INSTALL_DIR",
         }
     }
+    if sys.platform == "win32":
+        environment.update(
+            windows_environment(), UV_PYTHON_INSTALL_BIN="false", UV_PYTHON_INSTALL_REGISTRY="0"
+        )
     if not ready.is_file():
         if target.exists():
             raise ValueError(
@@ -102,7 +224,7 @@ def ensure_runtime(target: Path, identity: str, wheel: Path, requirements: Path,
             [uv, "--no-config", "venv", "--managed-python", "--python", "3.11", str(target)],
             environment,
         )
-        python = str(target / "bin/python")
+        python = str(target / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python"))
         run(
             [
                 uv,
@@ -126,26 +248,24 @@ def ensure_runtime(target: Path, identity: str, wheel: Path, requirements: Path,
             environment,
         )
         check_executable(target)
-        run([str(target / "bin/openai-tools"), "--version"], environment)
-        ready.write_text(identity + "\n")
+        run([str(runtime_executable(target)), "--version"], environment)
+        ready.write_bytes((identity + "\n").encode("ascii"))
 
 
 def install(home: Path, runtime: Path, uv: str) -> Path:
     identity, wheel, requirements = bundle(runtime)
     safe_directory(home)
-    if (home / ".setup.lock").is_symlink():
-        raise ValueError("Refusing setup lock symlink.")
-    with (home / ".setup.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with setup_lock(home):
         safe_directory(home / "bin")
         safe_directory(home / "runtime")
+        suffix = ".ps1" if sys.platform == "win32" else ""
         launchers = (
-            (home / "bin/openai-tools", home / "bin/.launcher.sha256"),
-            (home / "bin/dreaming-lens", home / "bin/.dreaming-lens.sha256"),
+            (home / ("bin/openai-tools" + suffix), home / "bin/.launcher.sha256"),
+            (home / ("bin/dreaming-lens" + suffix), home / "bin/.dreaming-lens.sha256"),
         )
         for launcher, receipt in launchers:
-            if launcher.is_symlink() or receipt.is_symlink():
-                raise ValueError("Refusing launcher or receipt symlink.")
+            reject_link(launcher)
+            reject_link(receipt)
             if launcher.exists() and (
                 not receipt.is_file() or checksum(launcher) != receipt.read_text().strip()
             ):
@@ -153,33 +273,34 @@ def install(home: Path, runtime: Path, uv: str) -> Path:
                     "Preserved an unowned or modified launcher; choose another setup home."
                 )
         temporary = home / "bin/.launcher-new"
-        if temporary.is_symlink():
-            raise ValueError("Refusing temporary launcher symlink.")
+        reject_link(temporary)
         ensure_runtime(home / "runtime" / identity, identity, wheel, requirements, uv)
         data = launcher_bytes(identity)
         for launcher, receipt in launchers:
             temporary.write_bytes(data)
             temporary.chmod(0o700)
             temporary.replace(launcher)
-            receipt.write_text(hashlib.sha256(data).hexdigest() + "\n")
-    return home / "bin/dreaming-lens"
+            receipt.write_bytes((hashlib.sha256(data).hexdigest() + "\n").encode("ascii"))
+    return home / ("bin/dreaming-lens.ps1" if sys.platform == "win32" else "bin/dreaming-lens")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, default=Path.home() / ".local/share/dreaming-lens")
-    parser.add_argument("--uv", help="Private verified uv executable supplied by setup.sh")
+    parser.add_argument(
+        "--uv", help="Private verified uv executable supplied by setup.sh or setup.ps1"
+    )
     args = parser.parse_args()
     try:
-        if os.name != "posix" or not args.home.is_absolute():
-            raise ValueError("Setup requires POSIX and an absolute private home.")
+        if (os.name != "posix" and sys.platform != "win32") or not args.home.is_absolute():
+            raise ValueError("Setup requires a supported platform and an absolute private home.")
         runtime = Path(__file__).resolve().parents[3] / "runtime"
         if args.home.resolve().is_relative_to(runtime.parent):
             raise ValueError("Setup home must be outside the plugin/cache.")
         uv = args.uv or shutil.which("uv")
         if uv is None:
             raise ValueError(
-                "Run this skill's bundled setup.sh entry point to prepare private tools."
+                "Run this skill's setup.sh / setup.ps1 entry point to prepare private tools."
             )
         os.umask(0o077)
         launcher = install(args.home, runtime, uv)
@@ -189,8 +310,16 @@ def main() -> int:
                     "status": "installed",
                     "executable": str(launcher),
                     "state_default": str(args.home / "state"),
-                    "note": "No key read or provider call. Run this executable with keys set "
-                    "yourself in a local terminal. Keep existing history and output locations.",
+                    "note": "Windows includes native jobs, images, accounting and key checks. "
+                    "Run this launcher with keys select windows, then keys set yourself in a "
+                    "local console; no plaintext fallback. Native acceptance remains "
+                    "unverified unless separately recorded. No key read or provider call."
+                    if sys.platform == "win32"
+                    else "No key read or provider call. Default hidden key entry uses an "
+                    "unencrypted file protected by user permissions, readable by same-user "
+                    "programs. Optional OS storage requires keys select keychain. Run this "
+                    "executable with keys set yourself in a local terminal. Keep existing "
+                    "history and output locations.",
                 }
             )
         )

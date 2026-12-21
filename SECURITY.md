@@ -16,8 +16,14 @@ material; ordinary email should not be treated as a secret-transfer mechanism.
 Use hidden local terminal input with `openai-tools keys set`, or supply
 `OPENAI_API_KEY` through a secure process launcher. Never pass keys as command
 arguments, place them in plugin files or paste them into an agent conversation.
-The runtime does not automatically load credential files. The
+On macOS/Linux, default storage is an unencrypted user-permission-protected file at
+`$HOME/.config/dreaming-lens/credentials.json` (0600 within a 0700 directory).
+Programs running as your user can read it. Unsafe paths/settings fail closed.
+On macOS/Linux, optional OS storage requires `keys select keychain` and may prompt; new setup and
+doctor never query OS storage implicitly. The
 [key guide](packaging/PYPI.md#api-keys) describes precedence and storage limits.
+Windows uses local Credential Manager, with no plaintext credential fallback;
+native Windows acceptance remains unverified.
 
 OS storage protects a local user boundary; it does not isolate hostile code sharing
 your user or interpreter. Environment variables and process memory remain
@@ -25,8 +31,11 @@ accessible to sufficiently privileged local processes. Workers inherit the selec
 key when launched. Replacement/removal does not revoke a running worker's copy;
 revoke a compromised key with the provider and stop affected work deliberately.
 
-All installations share the same application OS-store entry. `keys remove` deletes
-that entry, not environment overrides or provider-side credentials. Removing a host
+On macOS/Linux, selection persists across updates. Switching with `keys select file` or
+`keys select keychain` preserves both records without automatic migration.
+`keys remove` deletes only the selected record, retaining the selection;
+environment overrides and provider credentials are unaffected. Explicit OS storage
+shares the historical application entry across installations. Removing a host
 plugin does not remove the separate CLI, key, original media, histories or ledger.
 
 ## Provider requests and retained files

@@ -28,7 +28,7 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
     assert catalog["name"] == "dreaming-lens"
     assert catalog["owner"]["name"]
     assert manifest["name"] == entry["name"] == "dreaming-lens"
-    assert manifest["version"] == "0.2.0"
+    assert manifest["version"] == "0.2.1"
     assert plugin.resolve().is_relative_to(destination.resolve())
     resources = {
         p.relative_to(ROOT).as_posix(): p
@@ -40,13 +40,14 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
         assert (plugin / name).read_bytes() == source.read_bytes()
     files = {p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}
     assert files == {
+        "plugins/dreaming-lens/.gitattributes",
         ".claude-plugin/marketplace.json",
         "plugins/dreaming-lens/.claude-plugin/plugin.json",
         "plugins/dreaming-lens/README.md",
         "plugins/dreaming-lens/LICENSE",
         "plugins/dreaming-lens/skills/create/.project-images-owned.json",
         "plugins/dreaming-lens/skills/setup/.project-images-owned.json",
-        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.0-py3-none-any.whl",
+        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.1-py3-none-any.whl",
         "plugins/dreaming-lens/runtime/requirements.txt",
         "plugins/dreaming-lens/runtime/manifest.json",
     } | {"plugins/dreaming-lens/" + name for name in resources}

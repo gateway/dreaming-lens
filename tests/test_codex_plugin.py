@@ -39,17 +39,19 @@ def test_candidate_is_self_contained_and_preserves_canonical_resources(tmp_path)
         assert (plugin / name).read_bytes() == source.read_bytes()
     files = {p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}
     expected = {
+        "plugins/dreaming-lens/.gitattributes",
         ".agents/plugins/marketplace.json",
         "plugins/dreaming-lens/plugin.json",
         "plugins/dreaming-lens/README.md",
         "plugins/dreaming-lens/LICENSE",
         "plugins/dreaming-lens/skills/create/.project-images-owned.json",
         "plugins/dreaming-lens/skills/setup/.project-images-owned.json",
-        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.0-py3-none-any.whl",
+        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.1-py3-none-any.whl",
         "plugins/dreaming-lens/runtime/requirements.txt",
         "plugins/dreaming-lens/runtime/manifest.json",
     } | {"plugins/dreaming-lens/" + name for name in resources}
     assert files == expected
+    assert (plugin / ".gitattributes").read_bytes() == (ROOT / ".gitattributes").read_bytes()
     assert not any(p.is_symlink() for p in destination.rglob("*"))
 
 
@@ -89,6 +91,23 @@ def test_shared_marketplace_supports_both_native_hosts(tmp_path):
     runtime = plugin / "runtime"
     manifest = json.loads((runtime / "manifest.json").read_text())
     assert set(manifest["files"]) == {
-        "openai_tools_images-0.2.0-py3-none-any.whl",
+        "openai_tools_images-0.2.1-py3-none-any.whl",
         "requirements.txt",
     }
+
+
+def test_independent_codex_and_claude_builds_have_identical_runtime_identity(tmp_path):
+    inventories = []
+    for host in ("codex", "claude", "codex"):
+        destination = tmp_path / f"{host}-{len(inventories)}"
+        result = subprocess.run(
+            ["python3", "scripts/build_plugins.py", host, str(destination)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert result.returncode == 0, result.stderr
+        runtime = destination / "plugins/dreaming-lens/runtime"
+        inventories.append({path.name: path.read_bytes() for path in runtime.iterdir()})
+    assert inventories[0] == inventories[1] == inventories[2]

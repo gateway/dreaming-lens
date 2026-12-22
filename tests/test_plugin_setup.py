@@ -373,3 +373,66 @@ def test_rollback_reuses_retained_runtime_and_preserves_newer_one(installation):
     setup.install(home, runtime, "uv")
     assert launcher.read_bytes() == original and len(calls) == 8
     assert {path.name for path in (home / "runtime").iterdir()} == {old_identity, new_identity}
+
+
+@pytest.mark.parametrize("platform", ["darwin", "linux", "win32"])
+def test_setup_handoff_preserves_environment_key_without_store_access(
+    tmp_path, monkeypatch, capsys, platform
+):
+    from openai_tools import credentials
+
+    home = tmp_path / "application"
+    launcher = home / "bin/dreaming-lens"
+    monkeypatch.setattr(setup.sys, "platform", platform)
+    monkeypatch.setattr(setup.os, "umask", lambda mask: 0o077)
+    monkeypatch.setattr(setup, "install", lambda *args: launcher)
+    monkeypatch.setattr(setup.sys, "argv", ["setup.py", "--home", str(home), "--uv", "fake"])
+    monkeypatch.setattr(credentials, "_backend", lambda: pytest.fail("unexpected OS access"))
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-existing-environment")
+    assert setup.main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["executable"] == str(launcher)
+    assert "Dreaming Lens owns" in report["note"]
+    assert "OPENAI_API_KEY" in report["note"] and "keys status reads" in report["note"]
+    assert "synthetic-existing-environment" not in json.dumps(report)
+    assert os.environ["OPENAI_API_KEY"] == "synthetic-existing-environment"
+
+
+@pytest.mark.parametrize("platform", ["darwin", "linux", "win32"])
+def test_portable_discovery_is_keyless_but_explicit_status_reads_selected_os_store(
+    monkeypatch, capsys, platform
+):
+    from openai_tools import cli, credentials
+
+    monkeypatch.setattr(credentials.sys, "platform", platform)
+    storage = "windows" if platform == "win32" else "keychain"
+    monkeypatch.setattr(credentials, "_backend", lambda: pytest.fail("unexpected OS access"))
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-existing-environment")
+    assert cli.main(["keys", "select", storage]) == 0
+    capsys.readouterr()
+    for arguments in (["--version"], ["keys", "select", "--help"]):
+        with pytest.raises(SystemExit) as result:
+            cli.main(arguments)
+        assert result.value.code == 0
+        capsys.readouterr()
+    assert cli.main(["doctor"]) == 0
+    assert json.loads(capsys.readouterr().out)["stored_key"] == "not_checked"
+    assert credentials.resolve_key() == "synthetic-existing-environment"
+    reads = []
+
+    class Store:
+        def get_password(self, service, account):
+            reads.append((service, account))
+            return "synthetic-stored-secret"
+
+    monkeypatch.setattr(credentials, "_backend", Store)
+    assert cli.main(["keys", "status"]) == 0
+    output = capsys.readouterr().out
+    assert json.loads(output)["stored_key"] == "present"
+    assert reads == [
+        (
+            credentials.WINDOWS_SERVICE if platform == "win32" else credentials.SERVICE,
+            credentials.ACCOUNT,
+        )
+    ]
+    assert "synthetic-stored-secret" not in output

@@ -59,7 +59,7 @@ prepares what Dreaming Lens needs in its own private folder. No separate Python
 or uv installation or PATH changes. Setup itself needs no app restart; your host
 may need to refresh newly installed plugins. First setup needs internet.
 
-**3. Add your key privately, then create.** Setup gives you one local terminal
+**3. Add your key privately, then create.** If you need a stored key, Setup gives you one local terminal
 command ending in `dreaming-lens keys set`. Run it and enter your key in hidden
 input, never in chat. On macOS/Linux the default is an **unencrypted** user-permission-protected
 file at `$HOME/.config/dreaming-lens/credentials.json`, outside the plugin cache.
@@ -67,6 +67,21 @@ Other programs running as your user can read it. On macOS/Linux, optional OS sto
 `dreaming-lens keys select keychain` first and may prompt; existing OS keys are
 untouched until explicitly selected. `keys select file` switches back, preserving
 both records and remembering your choice across updates.
+Dreaming Lens owns this storage, independently of Codex, Claude and portable
+Hermes host logins/profiles. macOS uses Keychain; Linux needs an available,
+unlocked Secret Service for optional OS storage. Windows uses its Dreaming Lens
+target in Windows Credential Manager for the current user on this machine, with
+no plaintext fallback. An existing `OPENAI_API_KEY` supplied by your secure
+launcher takes precedence; keep it without entering another key or choosing storage.
+
+Your agent should explain before the first OS-store access that permission or
+unlock prompts may appear, including when reusing an earlier selection. `keys set`,
+`keys status` and `keys remove` access selected storage; `keys status` does so even
+with an environment key. Connection checks and images also read selected storage
+when no environment key is present. Setup, help, `doctor` and image dry runs do not
+read stored keys; `keys select` reads no OS key. Choose optional presence checks
+yourself in a local terminal; a denied prompt must not silently switch storage.
+
 Keep an existing configured key. Request an explicit connection check before your
 first paid image; it verifies model discovery only, not image access or balance.
 Then choose **Create** and try a brief below;

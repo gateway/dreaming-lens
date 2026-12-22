@@ -1,5 +1,11 @@
 # Dreaming Lens for Codex
 
+Ask naturally for an image or revision with Create; its shared creative guidance
+shapes the brief before the existing request and approval flow. Use **Prompt** for
+text alone: “Draft a poster prompt for a midnight greenhouse concert.” Prompt makes
+no image API call or charge; host chat usage may still apply. Packaged skills
+include the guidance inline. Host installation and credential rules still apply.
+
 Create and edit cinematic scenes, product photos, transparent assets, SVG artwork
 and animated GIFs using your own OpenAI API key and credits. Keep the original
 PNG, JPEG, WebP, SVG or GIF. Published by **Dreaming Computers**.
@@ -34,7 +40,7 @@ prepares private tools and the image runtime. You don't need to install Python o
 uv or change PATH. First use needs internet access. Setup makes no image or
 authentication request.
 
-Setup supplies one resolved local terminal command ending in
+If you need a stored key, Setup supplies one resolved local terminal command ending in
 `dreaming-lens keys set`. Run it yourself; key input is hidden. On macOS/Linux the default is an
 **unencrypted** file protected by user permissions at
 `$HOME/.config/dreaming-lens/credentials.json`, outside the plugin cache. Other
@@ -45,6 +51,20 @@ survives updates and preserves both records. Request an explicit connection chec
 before the first paid image; it verifies model discovery only, not image access
 or balance. Never paste keys into chat. Keep an existing
 configured key. Codex and ChatGPT host billing is separate from OpenAI API credits.
+
+Dreaming Lens owns its storage independently of your host login/profile. Keep an
+existing `OPENAI_API_KEY` from your secure launcher; it takes precedence and needs
+no key entry or storage selection. Optional OS storage uses macOS Keychain or an
+available, unlocked Linux Secret Service. Windows uses the Dreaming Lens target
+in Credential Manager for the current user on this machine, with no file fallback.
+
+Before the first OS-store access, including reuse of an earlier selection, your
+agent should explain possible permission/unlock prompts. `keys set`, `keys status`
+and `keys remove` access selected storage; `keys status` does so even with an
+environment key. Connection checks and images use selected storage when no
+environment key exists. Setup, help, doctor and dry runs never read stored keys;
+`keys select` reads no OS key. Presence checks are optional commands you choose
+in a local terminal. A denied prompt must not silently change storage.
 
 Choose `$dreaming-lens:create` and try:
 

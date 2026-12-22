@@ -13,6 +13,64 @@ from test_hermes_catalog_boundaries import native_workflow as native_workflow
 from test_hermes_catalog_boundaries import preview
 
 
+def test_registration_does_not_read_dynamic_profile_directory(catalog, monkeypatch):
+    class UnboundState:
+        @property
+        def data_dir(self):
+            pytest.fail("Registration has no bound profile; defer its path lookup")
+
+    register(load_plugin(catalog, monkeypatch), SimpleNamespace(state=UnboundState()))
+
+
+@pytest.mark.parametrize("profile", ["profile with spaces", "profil café 日本語", "nested/profile"])
+def test_registered_entries_follow_active_profile_without_credentials(native_workflow, profile):
+    w = native_workflow
+    first = w.create()
+    other = w.create(profile)
+    # One registration survives profile rebinding; use its original entry points.
+    other.tools = first.tools
+    other.commands = first.commands
+    initial = preview(first, w)
+    rebound = preview(other, w)
+    assert initial["state"] == rebound["state"] == "preview"
+    assert initial["id"] != rebound["id"]
+    for host in (first, other):
+        result = initial if host is first else rebound
+        root = Path(host.scope["home"]) / "plugin-data/lens/requests-v8"
+        assert (root / "requests.sqlite3").is_file()
+        assert w.call(host, "status", {"id": result["id"]})["state"] == "preview"
+        assert w.command(host, "cancel", result["id"])["state"] == "cancelled"
+    assert w.call(other, "status", {"id": initial["id"]})["category"] == "request_unavailable"
+    assert not w.reads and not w.requests and not w.prompts
+
+
+@pytest.mark.parametrize("flavour", ["posix", "windows"])
+def test_built_owner_accepts_native_absolute_profile_paths(native_workflow, monkeypatch, flavour):
+    from pathlib import PurePosixPath, PureWindowsPath
+
+    w = native_workflow
+    host = w.create()
+    access = importlib.import_module(w.plugin.__package__ + ".access")
+    path_type = PureWindowsPath if flavour == "windows" else PurePosixPath
+    home = (
+        PureWindowsPath("D:", "/", "profiles", "Profile café")
+        if flavour == "windows"
+        else PurePosixPath("/profiles/café")
+    )
+    assert home.is_absolute()
+    if flavour == "windows":
+        assert home.drive == "D:"
+    root = home / "plugin-data" / "dreaming-lens"
+    monkeypatch.setattr(access, "Path", path_type)
+    host.scope["secret_home"] = str(home)
+    ctx = SimpleNamespace(**{**vars(host.ctx), "state": SimpleNamespace(data_dir=str(root))})
+    with w.bind(host.scope):
+        assert access.owner(ctx, root).root == root / "requests-v8"
+        with pytest.raises(access.Refused, match="host_context_unavailable"):
+            access.owner(ctx, path_type("relative/plugin-data/dreaming-lens"))
+    assert not w.reads and not w.requests
+
+
 def test_host_storage_property_failure_is_safe_at_registration(catalog, monkeypatch):
     class BrokenState:
         @property

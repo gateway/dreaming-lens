@@ -10,6 +10,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from skill_helpers import skill_files
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,7 +50,7 @@ def test_transfer_preserves_portable_manifest_skills_links_and_runtime(package):
     assert manifest["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
     assert (plugin / "README.md").read_bytes() == (ROOT / "packaging/hermes/README.md").read_bytes()
     expected = {".gitattributes", "plugin.json", "README.md", "LICENSE"}
-    for name in ("setup", "create"):
+    for name in ("setup", "create", "prompt"):
         skill = plugin / "skills" / name
         text = (skill / "SKILL.md").read_text()
         frontmatter = text.split("---", 2)[1]
@@ -57,17 +58,16 @@ def test_transfer_preserves_portable_manifest_skills_links_and_runtime(package):
         assert 1 <= len(re.search(r"^description: (.+)$", frontmatter, re.M)[1]) <= 1024
         assert "required_environment_variables" not in frontmatter
         expected.add(f"skills/{name}/.project-images-owned.json")
-        for source in (ROOT / "skills" / name).rglob("*"):
-            if source.is_file():
-                relative = source.relative_to(ROOT).as_posix()
-                expected.add(relative)
-                assert (plugin / relative).read_bytes() == source.read_bytes()
-                if source.suffix == ".md":
-                    for link in re.findall(r"\]\(([^)]+)\)", source.read_text()):
-                        if "://" not in link and not link.startswith("/absolute/"):
-                            target = (plugin / relative).parent / link.split("#")[0]
-                            assert target.resolve().is_relative_to(plugin.resolve())
-                            assert target.is_file(), link
+        for path, data in skill_files(ROOT / "skills" / name).items():
+            relative = f"skills/{name}/{path}"
+            expected.add(relative)
+            assert (plugin / relative).read_bytes() == data
+            if path.endswith(".md"):
+                for link in re.findall(r"\]\(([^)]+)\)", data.decode()):
+                    if "://" not in link and not link.startswith("/absolute/"):
+                        target = (plugin / relative).parent / link.split("#")[0]
+                        assert target.resolve().is_relative_to(plugin.resolve())
+                        assert target.is_file(), link
     runtime = plugin / "runtime"
     assert [p.name for p in runtime.glob("*.whl")] == ["openai_tools_images-0.2.1-py3-none-any.whl"]
     receipt = json.loads((runtime / "manifest.json").read_text())

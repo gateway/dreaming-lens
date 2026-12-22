@@ -89,7 +89,7 @@ def test_native_build_registers_bounded_workflow_and_safe_skills(catalog, monkey
         "dreaming_lens_status",
         "dreaming_lens_accounting",
     }
-    assert set(skills) == {"setup", "create"}
+    assert set(skills) == {"setup", "create", "prompt"}
     assert all(path.is_file() for path in skills.values())
     manifest = json.loads((catalog / "plugin.yaml").read_text())
     assert manifest["config_schema"]["api_key"] == {
@@ -393,6 +393,7 @@ def test_build_is_exact_reproducible_and_refuses_existing_user_material(catalog)
         "LICENSE",
         "skills/setup/SKILL.md",
         "skills/create/SKILL.md",
+        "skills/prompt/SKILL.md",
         "source-receipt.json",
         "runtime/__init__.py",
         "runtime/images/__init__.py",
@@ -436,6 +437,7 @@ def test_builder_refuses_contaminated_source(tmp_path, contamination):
     script = source / "scripts/build_hermes_catalog.py"
     script.parent.mkdir()
     shutil.copyfile(ROOT / "scripts/build_hermes_catalog.py", script)
+    shutil.copyfile(ROOT / "scripts/sync_skills.py", source / "scripts/sync_skills.py")
     bad = template / contamination
     bad.parent.mkdir(parents=True, exist_ok=True)
     if contamination == "symlink":
@@ -506,10 +508,12 @@ def test_builder_refuses_linked_shared_sources(tmp_path, name):
         "LICENSE",
         "src/openai_tools/connection_check.py",
         "scripts/build_hermes_catalog.py",
+        "scripts/sync_skills.py",
     ):
         target = source / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, target)
+    shutil.copytree(ROOT / "skills", source / "skills")
     external = tmp_path / "external.py"
     external.write_text("Unexpected external bytes")
     target = source / name

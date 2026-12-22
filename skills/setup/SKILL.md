@@ -51,6 +51,10 @@ Windows plaintext credential file or fallback; `keys select file` and `keychain`
 are refused. `OPENAI_API_KEY` from a secure launcher retains precedence. Never
 request, read, paste or automate key contents. Optional local `keys status` reports
 presence only; `keys remove` removes only the Dreaming Lens Windows target.
+Dreaming Lens owns that credential target; Codex, Claude and portable Hermes do
+not store this key in their host login or profile. Explain before credential
+commands that Windows may require local OS interaction; never promise a prompt-free
+store. An existing `OPENAI_API_KEY` needs no `keys set` or storage selection.
 
 Windows preflight accepts local paths within the user profile, rejects reparse
 points, device/stream names, hardlinked files and unsafe ACLs before reading inputs.
@@ -108,7 +112,7 @@ Use this branch only when commands execute on macOS or supported Linux.
    ledger overrides retain precedence. If earlier work used project-relative
    `.openai-tools`, recover and retain those paths before image work. Setup does
    not migrate or merge records. Keep originals outside plugin/runtime caches.
-4. Give the human one fully resolved, shell-quoted terminal command: the selected
+4. If the user needs a stored key, give the human one fully resolved, shell-quoted terminal command: the selected
    executable followed by `keys set`. The human enters the key locally with
    hidden input. First explain the default: an **unencrypted** file protected by
    user permissions at `$HOME/.config/dreaming-lens/credentials.json`, outside the
@@ -122,12 +126,27 @@ Use this branch only when commands execute on macOS or supported Linux.
    read, copy, paste or automate them; never inspect credential files, clipboard
    or OS key storage. An existing configured key requires no replacement.
    `keys status` reports presence only if the user chooses to check locally.
+   Dreaming Lens owns this file and storage selection, independently of Codex,
+   Claude and portable Hermes host logins/profiles. On macOS, optional OS storage
+   uses Keychain; on Linux it requires an available, unlocked Secret Service.
+   Explain before use that these stores can ask for permission or unlock; Linux
+   secure-storage acceptance remains unverified. Never probe them to discover
+   whether a key exists. An existing `OPENAI_API_KEY` from the user's secure
+   launcher takes precedence and needs no `keys set` or storage selection.
 
 ## Shared checks and connection rules
 
 Use only the launcher and credential storage from your selected platform branch.
 Keep keys outside chat and tool calls; never read credential files, clipboard or
 OS key storage, and never automate key entry. A configured key needs no replacement.
+Before any credential access, explain that `keys status` reads selected storage
+even when an environment key is present; it is not a keyless discovery command.
+OS-backed `keys set`, `keys status`, `keys remove`, `keys check` and image execution
+can access the OS store and may prompt. For `keys check` and images, an existing
+`OPENAI_API_KEY` avoids that store read; `keys select` never reads an OS key.
+Give this notice before the first such operation, including reuse of a previously
+selected OS store. Leave local presence checks to the human; use keyless `doctor`
+for discovery. Never dismiss a denied prompt by silently changing storage.
 
 1. Summarize readiness in plain language as Dreaming Lens, Setup and Create.
    Report technical paths only when needed for recovery or the private key step.

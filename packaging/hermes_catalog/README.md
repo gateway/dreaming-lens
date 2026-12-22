@@ -1,5 +1,11 @@
 # Dreaming Lens for Hermes · development preview
 
+Ask naturally for an image or revision with Create; its shared creative guidance
+shapes the brief before the existing request and approval flow. Use **Prompt** for
+text alone: “Draft a poster prompt for a midnight greenhouse concert.” Prompt makes
+no image API call or charge; host chat usage may still apply. Packaged skills
+include the guidance inline. Host installation and credential rules still apply.
+
 Create an image, then revise its original in the same local Hermes session.
 Dreaming Lens by [Dreaming Computers](https://DreamingComputers.com) uses your
 dedicated OpenAI API key. You review each image request before spending.
@@ -188,6 +194,12 @@ remain private user content; protect this data when backing up or removing a
 profile. POSIX modes and Windows ACL/reparse checks protect storage; POSIX checks
 assume the profile filesystem has no extra ACL grants to other users.
 
+The host supplies the active profile's absolute plugin data path for each
+invocation. Dreaming Lens does not derive it from a fixed home directory, drive
+letter or installation path. Registration needs no bound profile; switching
+profiles between requests selects that profile's storage. Switching during an
+approval refuses the pending action before reading a key or sending a request.
+
 Requests bind to the stamped profile home, route, canonical chat and exact
 host-bound agent session ID. A different ID on the same route cannot read,
 cancel, approve or edit the previous owner's records. Sessions in one profile
@@ -223,6 +235,8 @@ owns package resolution and may contact its configured registry during plugin
 installation. Review the host's dependency plan before enabling; stop if it would
 replace incompatible host packages. A separate Hermes profile separates private
 configuration, credentials and data, **not** the Python interpreter or packages.
+The native plugin does not discover `python`, `python3` or `py` on PATH. Hermes
+selects its interpreter; `PLUGIN_PYTHON` below is only a maintainer build option.
 
 Registration, setup guidance, offline preparation, status, accounting, recovery
 and cancellation do not import the SDK or Pillow. An explicitly requested

@@ -4,6 +4,8 @@ import json
 import subprocess
 from pathlib import Path
 
+from skill_helpers import skill_files
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -31,13 +33,12 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
     assert manifest["version"] == "0.2.1"
     assert plugin.resolve().is_relative_to(destination.resolve())
     resources = {
-        p.relative_to(ROOT).as_posix(): p
-        for name in ("create", "setup")
-        for p in (ROOT / "skills" / name).rglob("*")
-        if p.is_file()
+        f"skills/{name}/{relative}": data
+        for name in ("create", "setup", "prompt")
+        for relative, data in skill_files(ROOT / "skills" / name).items()
     }
-    for name, source in resources.items():
-        assert (plugin / name).read_bytes() == source.read_bytes()
+    for name, data in resources.items():
+        assert (plugin / name).read_bytes() == data
     files = {p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}
     assert files == {
         "plugins/dreaming-lens/.gitattributes",
@@ -47,6 +48,7 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
         "plugins/dreaming-lens/LICENSE",
         "plugins/dreaming-lens/skills/create/.project-images-owned.json",
         "plugins/dreaming-lens/skills/setup/.project-images-owned.json",
+        "plugins/dreaming-lens/skills/prompt/.project-images-owned.json",
         "plugins/dreaming-lens/runtime/openai_tools_images-0.2.1-py3-none-any.whl",
         "plugins/dreaming-lens/runtime/requirements.txt",
         "plugins/dreaming-lens/runtime/manifest.json",

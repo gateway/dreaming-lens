@@ -1,5 +1,11 @@
 # Dreaming Lens for Hermes — testing preview
 
+Ask naturally for an image or revision with Create; its shared creative guidance
+shapes the brief before the existing request and approval flow. Use **Prompt** for
+text alone: “Draft a poster prompt for a midnight greenhouse concert.” Prompt makes
+no image API call or charge; host chat usage may still apply. Packaged skills
+include the guidance inline. Host installation and credential rules still apply.
+
 Create and edit images using your own OpenAI API key and image API credits.
 Hermes chat/model billing is separate. This portable skills package includes
 Setup, Create and the same bundled runtime used by the other hosts. It does not
@@ -203,6 +209,11 @@ user profile, with safe ACLs and no junctions/hardlinks. Policy restrictions sto
 Setup; do not change machine execution policy to bypass them.
 Setup, discovery and doctor verify neither image access nor funds.
 
+Dreaming Lens owns its file/storage selection and OS credential target,
+independently of the Hermes login/profile. Keep an existing `OPENAI_API_KEY` from
+your secure launcher; it needs no key entry or storage selection. These portable
+instructions do not configure the separate native Hermes plugin's profile settings.
+
 Choose **one** route; never paste keys into chat:
 
 - **Windows Credential Manager:** on Windows, run the returned launcher with
@@ -235,6 +246,16 @@ keychain` explicitly selects OS storage and may prompt; no automatic Keychain
   local prompts and automatic passthrough. This package leaves that metadata
   absent so `OPENAI_API_KEY` is not mandatory and file users are not prompted twice.
   Gateway/chat secrets must never be collected in-band.
+
+Optional OS storage means macOS Keychain or an available, unlocked Linux Secret
+Service; Linux secure-storage acceptance remains unverified. Before the first
+OS-store access, including reuse of an earlier selection, the agent should explain
+possible permission/unlock prompts. `keys set`, `keys status` and `keys remove`
+access selected storage; `keys status` does so even with an environment key.
+Connection checks and images read selected storage only when no environment key
+exists. Setup, help, doctor and dry runs never read stored keys; `keys select`
+reads no OS key. Never probe OS storage during discovery or silently switch
+storage after a denied prompt.
 
 Never ask the agent to read credential files, `.env`, clipboard or Keychain.
 Doctor leaves stored keys `not_checked`; `keys status` is an optional local human

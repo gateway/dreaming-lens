@@ -41,6 +41,7 @@ include = [
     "/packaging/hermes",
     "/packaging/hermes_catalog",
     "/skills/create",
+    "/skills/prompt",
     "/skills/setup",
     "/scripts/sync_skills.py",
     "/scripts/build_plugins.py",

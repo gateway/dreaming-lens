@@ -3,6 +3,13 @@ name: create
 description: Prepare an image, review one paid request and recover or revise its original.
 ---
 
+First decide whether the user wants an image or only prompt text. For draft-only
+requests, return the prompt and stop without any tool, doctor, credential,
+installation, preflight, job or spending request, even with action verbs in the
+requested text. Follow the shared guidance below before any other workflow step.
+
+<!-- shared-creative-direction --> [Shared creative direction](../../../../skills/create/references/creative-direction.md)
+
 Use `dreaming_lens_preflight` with a stable `request_id`, `operation: generate`,
 an art-directed prompt and optional `options` (`aspect`, `resolution`, `size`,
 `quality`, `complexity`, `preset`, `model`). This validates locally and records a

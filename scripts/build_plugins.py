@@ -65,7 +65,7 @@ def build(host: str, destination: Path) -> None:
     plugin = destination / "plugins/dreaming-lens"
     if host == "hermes":
         check_hermes_paths(destination)
-    for name in ("create", "setup"):
+    for name in ("create", "setup", "prompt"):
         sync_skill(ROOT / "skills" / name, plugin / "skills" / name)
     attributes = plugin / ".gitattributes"
     canonical = (ROOT / ".gitattributes").read_bytes()
@@ -108,7 +108,7 @@ def hermes_archive(plugin: Path, archive: Path) -> None:
     if len(wheels) != 1 or set(files) != {wheels[0], "requirements.txt"}:
         raise ValueError("Unexpected Hermes runtime manifest")
     expected.update("runtime/" + name for name in (*files, "manifest.json"))
-    for name in ("create", "setup"):
+    for name in ("create", "setup", "prompt"):
         expected.add(f"skills/{name}/.project-images-owned.json")
         expected.add(f"skills/{name}/SKILL.md")
     expected.update(

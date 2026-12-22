@@ -80,11 +80,15 @@ def preview_spec(args: dict[str, Any]) -> dict[str, Any]:
 class Workflow:
     def __init__(self, ctx: Any):
         self.ctx = ctx
+
+    @property
+    def root(self) -> Path | None:
+        """Hermes resolves profile data per invocation, outside registration context."""
         try:
-            self.root: Path | None = Path(ctx.state.data_dir)
+            return Path(self.ctx.state.data_dir)
         except Exception:
             # A host property or invalid path can embed private filesystem details.
-            self.root = None
+            return None
 
     def preflight(self, args: dict[str, Any], **kwargs: Any) -> str:
         return safe_result(self._preflight, args)
@@ -215,7 +219,8 @@ class Workflow:
             raise Refused("diagnostics_unavailable")
         secrets = import_module("agent.secret_scope")
         home = secrets.current_secret_scope_home()
-        if home is None or self.root is None or Path(home) != self.root.parent.parent:
+        root = self.root
+        if home is None or root is None or Path(home) != root.parent.parent:
             raise Refused("credential_scope_mismatch")
         self._check_owner(journal, session_id, session_key)
         key = provider.scoped_key()

@@ -73,6 +73,7 @@ def register(ctx: Any) -> None:
     tools.register_workflow(ctx)
     for name, description in (
         ("setup", "Configure a private Hermes key and request a non-generating connection check."),
+        ("prompt", "Draft or revise image prompt text without tools or spending."),
         ("create", "Preview a PNG generation or edit and get the command to approve it."),
     ):
         ctx.register_skill(name, Path(__file__).parent / "skills" / name / "SKILL.md", description)

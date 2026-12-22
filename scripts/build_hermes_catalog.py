@@ -9,6 +9,8 @@ import json
 import tomllib
 from pathlib import Path
 
+from sync_skills import canonical_files, checked_path
+
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_FILES = (
     "__init__.py",
@@ -62,6 +64,12 @@ def source_payload() -> dict[str, bytes]:
     ):
         raise ValueError("Unexpected catalog source material")
     files = {name: read_source(source / name) for name in TEMPLATE_FILES}
+    for name in ("create", "prompt"):
+        skill = source / "skills/create" if name == "create" else ROOT / "skills/prompt"
+        payload = canonical_files(checked_path(ROOT, skill.relative_to(ROOT).as_posix()))
+        if set(payload) != {"SKILL.md"}:
+            raise ValueError("Unexpected catalog skill material")
+        files["skills/" + name + "/SKILL.md"] = payload["SKILL.md"]
     files["plugin.yaml"] = files.pop("manifest.json")
     files["LICENSE"] = read_source(ROOT / "LICENSE")
     files["connection_check.py"] = read_source(ROOT / "src/openai_tools/connection_check.py")

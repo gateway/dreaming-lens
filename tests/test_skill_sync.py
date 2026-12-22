@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from skill_helpers import skill_files
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "sync_skills.py"
 
@@ -142,14 +143,12 @@ def test_default_sync_has_no_drift_and_all_relative_links_resolve(tmp_path):
     source = SCRIPT.parents[1] / "skills" / "create"
     destination = tmp_path / "installed"
     sync(source, destination)
-    for path in source.rglob("*"):
-        if path.is_file():
-            installed = destination / path.relative_to(source)
-            assert installed.read_bytes() == path.read_bytes()
-            # Markdown links are delivery resources, not wording assertions.
-            for link in re.findall(r"\]\(([^)]+)\)", installed.read_text()):
-                if "://" not in link and not link.startswith(("#", "/")):
-                    assert (installed.parent / link.split("#")[0]).is_file(), link
+    for name, data in skill_files(source).items():
+        installed = destination / name
+        assert installed.read_bytes() == data
+        for link in re.findall(r"\]\(([^)]+)\)", installed.read_text()):
+            if "://" not in link and not link.startswith(("#", "/")):
+                assert (installed.parent / link.split("#")[0]).is_file(), link
 
 
 @pytest.mark.parametrize("skill", ["setup", "create"])

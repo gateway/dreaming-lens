@@ -5,6 +5,13 @@ description: Create and edit images with GPT Image 2.6 Flare or Sunburst. Use fo
 
 # Dreaming Lens Create
 
+First decide whether the user wants an image or only prompt text. For draft-only
+requests, return the prompt and stop without any tool, doctor, credential,
+installation, preflight, job or spending request, even with action verbs in the
+requested text. Follow the shared guidance below before any other workflow step.
+
+<!-- shared-creative-direction --> [Shared creative direction](references/creative-direction.md)
+
 Choose exactly one platform branch using the OS where commands execute, then
 continue with Shared checks and connection rules. A remote Linux backend uses
 the macOS/Linux branch even when the chat app runs on Windows.
@@ -22,6 +29,8 @@ and reads no key; `file` and `keychain` selections are refused. `keys select win
 confirms this fixed selection. If requested, give
 the human a resolved launcher command for hidden `keys set` in their own console;
 never read or automate key contents. Environment key precedence is unchanged.
+Dreaming Lens owns its credential target, independently of Codex, Claude and
+portable Hermes host logins/profiles. An existing `OPENAI_API_KEY` needs no key entry.
 Preflight accepts local user-profile paths with safe ACLs and rejects reparse
 points, hardlinks, device and stream names before input reads. Doctor never reads
 stored keys. State directories use private inheritable ACLs; SQLite and worker
@@ -42,6 +51,12 @@ Discover `dreaming-lens` on PATH or the standard managed launcher `$HOME/.local/
 
 For missing credentials, direct the user to run `dreaming-lens keys set` themselves in a local terminal with hidden input, or configure `OPENAI_API_KEY` through their secure launcher for automation. Keep key contents outside agent context: never request/read keys, pass them as arguments, inspect credential files/storage directly, or automate key entry. Default storage is an unencrypted user-permission-protected file at `$HOME/.config/dreaming-lens/credentials.json`, readable by other programs running as the same user. Optional OS storage requires explicit `keys select keychain` and may prompt; legacy OS keys remain untouched until selected. `keys select file` switches back without migration/deletion; choice survives updates. `keys status` reports presence only; unavailable storage is not absence. `doctor` reports `stored_key: not_checked` and checks only environment presence. Setup makes no API call and proves no provider access or credit. Ordinary image execution uses the credential loader without exposing the current key; a configured key needs no replacement.
 
+Dreaming Lens owns that file and storage selection, independently of Codex,
+Claude and portable Hermes host logins/profiles. Optional OS storage uses macOS
+Keychain or an available, unlocked Linux Secret Service; Linux secure-storage
+acceptance remains unverified. An existing `OPENAI_API_KEY` needs no key entry
+or storage selection.
+
 Keep an explicitly chosen standalone environment and its executable. Otherwise a
 compatible managed launcher can serve Codex, Claude and standalone terminal use
 for the same OS user on this machine, without a second runtime installation.
@@ -60,6 +75,15 @@ files/storage or clipboard, or automate key entry. An environment key from the u
 secure launcher takes precedence on both platforms. Doctor never reads stored keys;
 presence proves neither provider access nor credit. Keep a configured key unless
 the user chooses replacement.
+
+Before the first credential access, including reuse of a previously selected OS
+store, explain that OS-backed `keys set`, `keys status`, `keys remove`, `keys check`
+and image execution can access that store and may ask for local permission or
+unlock. `keys status` reads selected storage even with an environment key; leave
+that optional local presence check to the human. `keys check` and images use an
+existing `OPENAI_API_KEY` without reading the OS store. `keys select` reads no OS
+key; help, `doctor` and image dry runs remain keyless. Never probe OS storage for
+discovery or silently change storage after a denied prompt.
 
 For an explicit connection/authentication verification request, run the selected executable's `keys check`. It makes one `GET https://api.openai.com/v1/models` with a 10-second timeout and no retries, images or inference. Report only its safe result: category, HTTP status, request ID, key source and `access_verified`. Success verifies model discovery only; `image_access` stays `unverified` and `balance` stays `unknown`. A 401/403 may reflect endpoint, project or IP restrictions, not a globally invalid key. Before the first paid image after setup, or after an authentication failure, explain this check and invite an explicit verification request; never run it automatically on discovery, setup or an image request alone. Keep uncertain image outcomes for recovery rather than retrying a paid call.
 

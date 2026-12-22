@@ -311,14 +311,21 @@ def main() -> int:
                     "executable": str(launcher),
                     "state_default": str(args.home / "state"),
                     "note": "Windows includes native jobs, images, accounting and key checks. "
-                    "Run this launcher with keys select windows, then keys set yourself in a "
+                    "If key entry is needed, run keys select windows, then keys set yourself in a "
                     "local console; no plaintext fallback. Native acceptance remains "
-                    "unverified unless separately recorded. No key read or provider call."
+                    "unverified unless separately recorded. Dreaming Lens owns this target, "
+                    "not the host login/profile. OS access may require local permission. "
+                    "An existing OPENAI_API_KEY needs no key entry. keys status reads the "
+                    "store even with an environment key. No key read or provider call."
                     if sys.platform == "win32"
                     else "No key read or provider call. Default hidden key entry uses an "
                     "unencrypted file protected by user permissions, readable by same-user "
-                    "programs. Optional OS storage requires keys select keychain. Run this "
-                    "executable with keys set yourself in a local terminal. Keep existing "
+                    "programs. Dreaming Lens owns storage, not the host login/profile. "
+                    "Keep an existing OPENAI_API_KEY or storage selection. Optional OS "
+                    "storage requires keys select keychain (macOS Keychain or Linux Secret "
+                    "Service); access may prompt for permission/unlock. keys status reads "
+                    "selected storage even with an environment key. If key entry is needed, "
+                    "run this executable with keys set yourself in a local terminal. Keep existing "
                     "history and output locations.",
                 }
             )

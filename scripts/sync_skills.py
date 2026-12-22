@@ -55,6 +55,16 @@ def canonical_files(source: Path) -> dict[str, bytes]:
         checked_path(source, name)
         if path.is_file():
             files[name] = path.read_bytes()
+    entry = files["SKILL.md"].decode("utf-8")
+    marker = "<!-- shared-creative-direction -->"
+    if marker in entry:
+        guide = checked_path(ROOT, "skills/create/references/creative-direction.md")
+        guidance = guide.read_text(encoding="utf-8")
+        files["SKILL.md"] = "".join(
+            guidance if line.startswith(marker) else line
+            for line in entry.splitlines(keepends=True)
+        ).encode("utf-8")
+        files.pop("references/creative-direction.md", None)
     return files
 
 
@@ -120,7 +130,9 @@ def main() -> int:
     )
     args = parser.parse_args()
     sources = (
-        [args.source] if args.source else [ROOT / "skills" / name for name in ("create", "setup")]
+        [args.source]
+        if args.source
+        else [ROOT / "skills" / name for name in ("create", "setup", "prompt")]
     )
     if args.destination and not args.source:
         sources = sources[:1]

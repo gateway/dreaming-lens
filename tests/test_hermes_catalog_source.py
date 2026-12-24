@@ -21,7 +21,9 @@ def test_source_receipt_binds_exact_shared_bytes_and_versions(catalog):
     receipt = json.loads((catalog / "source-receipt.json").read_text())
     manifest = json.loads((catalog / "plugin.yaml").read_text())
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
-    assert receipt["plugin_version"] == manifest["version"] == "0.3.0-dev.12"
+    assert receipt["plugin_version"] == manifest["version"] == "0.3.0-dev.13"
+    for name in ("README.md", "skills/setup/SKILL.md"):
+        assert f"preview `{manifest['version']}`" in (catalog / name).read_text()
     assert receipt["library_version"] == project["version"]
     assert receipt["capability_version"] == "2026-12-01"
     assert receipt["requires_python"] == project["requires-python"]

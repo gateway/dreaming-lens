@@ -1,6 +1,6 @@
 {
   "name": "dreaming-lens",
-  "version": "0.3.0-dev.12",
+  "version": "0.3.0-dev.13",
   "manifest_version": 2,
   "api_version": 1,
   "description": "Create and revise images with one-request approval. Local development preview.",

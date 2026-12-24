@@ -44,7 +44,7 @@ def test_transfer_preserves_portable_manifest_skills_links_and_runtime(package):
     manifest = json.loads((plugin / "plugin.json").read_text())
     portable = json.loads((ROOT / "packaging/codex/plugin.json").read_text())
     assert manifest == {**portable, "version": "0.2.0-hermes.3"}
-    assert portable["version"] == "0.2.1"
+    assert portable["version"] == "0.2.2"
     assert manifest["name"] == "dreaming-lens"
     assert manifest["license"] == "MIT"
     assert manifest["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
@@ -69,7 +69,7 @@ def test_transfer_preserves_portable_manifest_skills_links_and_runtime(package):
                         assert target.resolve().is_relative_to(plugin.resolve())
                         assert target.is_file(), link
     runtime = plugin / "runtime"
-    assert [p.name for p in runtime.glob("*.whl")] == ["openai_tools_images-0.2.1-py3-none-any.whl"]
+    assert [p.name for p in runtime.glob("*.whl")] == ["openai_tools_images-0.2.2-py3-none-any.whl"]
     receipt = json.loads((runtime / "manifest.json").read_text())
     expected.update("runtime/" + name for name in (*receipt["files"], "manifest.json"))
     for name, checksum in receipt["files"].items():

@@ -30,6 +30,7 @@ def test_candidate_is_self_contained_and_preserves_canonical_resources(tmp_path)
     assert manifest["name"] == entry["name"] == "dreaming-lens"
     assert manifest["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
     assert manifest["version"]
+    assert (plugin / "README.md").read_bytes() == (ROOT / "packaging/codex/README.md").read_bytes()
     assert plugin.resolve().is_relative_to(destination.resolve())
     resources = {
         f"skills/{name}/{relative}": data
@@ -48,7 +49,7 @@ def test_candidate_is_self_contained_and_preserves_canonical_resources(tmp_path)
         "plugins/dreaming-lens/skills/create/.project-images-owned.json",
         "plugins/dreaming-lens/skills/setup/.project-images-owned.json",
         "plugins/dreaming-lens/skills/prompt/.project-images-owned.json",
-        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.1-py3-none-any.whl",
+        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.2-py3-none-any.whl",
         "plugins/dreaming-lens/runtime/requirements.txt",
         "plugins/dreaming-lens/runtime/manifest.json",
     } | {"plugins/dreaming-lens/" + name for name in resources}
@@ -93,7 +94,7 @@ def test_shared_marketplace_supports_both_native_hosts(tmp_path):
     runtime = plugin / "runtime"
     manifest = json.loads((runtime / "manifest.json").read_text())
     assert set(manifest["files"]) == {
-        "openai_tools_images-0.2.1-py3-none-any.whl",
+        "openai_tools_images-0.2.2-py3-none-any.whl",
         "requirements.txt",
     }
 

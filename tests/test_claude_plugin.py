@@ -30,7 +30,8 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
     assert catalog["name"] == "dreaming-lens"
     assert catalog["owner"]["name"]
     assert manifest["name"] == entry["name"] == "dreaming-lens"
-    assert manifest["version"] == "0.2.1"
+    assert manifest["version"] == "0.2.2"
+    assert (plugin / "README.md").read_bytes() == (ROOT / "packaging/claude/README.md").read_bytes()
     assert plugin.resolve().is_relative_to(destination.resolve())
     resources = {
         f"skills/{name}/{relative}": data
@@ -49,7 +50,7 @@ def test_claude_catalog_resolves_complete_private_data_free_plugin(tmp_path):
         "plugins/dreaming-lens/skills/create/.project-images-owned.json",
         "plugins/dreaming-lens/skills/setup/.project-images-owned.json",
         "plugins/dreaming-lens/skills/prompt/.project-images-owned.json",
-        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.1-py3-none-any.whl",
+        "plugins/dreaming-lens/runtime/openai_tools_images-0.2.2-py3-none-any.whl",
         "plugins/dreaming-lens/runtime/requirements.txt",
         "plugins/dreaming-lens/runtime/manifest.json",
     } | {"plugins/dreaming-lens/" + name for name in resources}

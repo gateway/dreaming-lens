@@ -17,7 +17,7 @@ def test_autocrlf_checkout_preserves_canonical_plugin_and_runtime_bytes(tmp_path
     for prefix in ("plugins/dreaming-lens/runtime", "runtime"):
         files[prefix + "/requirements.txt"] = b"fixture==1 \\\n    --hash=sha256:fixture\n"
         files[prefix + "/manifest.json"] = b'{"fixture":true}\n'
-        files[prefix + "/openai_tools_images-0.2.1-py3-none-any.whl"] = b"binary\x00\r\n\n"
+        files[prefix + "/openai_tools_images-0.2.2-py3-none-any.whl"] = b"binary\x00\r\n\n"
     for name, data in files.items():
         path = source / name
         path.parent.mkdir(parents=True, exist_ok=True)

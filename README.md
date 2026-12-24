@@ -1,6 +1,6 @@
 # Dreaming Lens
 
-**Turn your OpenAI API credits into cinematic images, product photography, SVG vectors and animated GIFs inside Claude Code or Codex.**
+**Turn your OpenAI API credits into cinematic images, product photography, SVG vectors and animated GIFs inside Claude Code, Codex or the Hermes native preview.**
 
 Bring references, shape the lighting, change one detail, then take the original
 artwork into your project. Dreaming Lens by **Dreaming Computers** puts creative
@@ -28,31 +28,93 @@ and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunbu
 **Outputs: PNG · JPEG · WebP · SVG · animated GIF.** Originals are preserved;
 chat previews and downloads depend on host support.
 
-## Install, set up, create
+## Install and choose a skill
 
-You need Claude Code or Codex on your computer and an
-[OpenAI API key](https://platform.openai.com/api-keys) with API credits.
+Use Claude Code, Codex or the Hermes native preview on your computer. The current
+marketplace and pinned native preview below include **Prompt**, **Setup** and **Create**.
+
 Already have Dreaming Lens 0.1.x? Follow the one-time upgrade in the
 [Claude](packaging/claude/README.md#upgrade-from-01x) or
 [Codex](packaging/codex/README.md#upgrade-from-01x) guide to keep one installation.
 
-**1. Add Dreaming Lens.** Choose your app:
+**1. Install in your local terminal.** Choose your host; no separate Python setup
+is needed for these host installation commands. Use the commands as written in
+POSIX shells or PowerShell. Organization policy can restrict plugins.
 
-- **Claude Desktop:** open **Code** and a **local** session. Use **+ → Add plugins**
-  (or **Plugins → Browse plugins / Manage plugins**), then add the repository
-  `https://github.com/gateway/dreaming-lens` as a marketplace and install
-  **Dreaming Lens**. [Desktop steps and terminal alternative](packaging/claude/README.md#install).
-- **Codex desktop:** add the GitHub marketplace with the two commands in the
-  [desktop installation guide](packaging/codex/README.md#install), then find
-  **Dreaming Lens** in **Plugins**. This repository is a marketplace source;
-  it is not a plugin file to upload or a listing in the public directory.
+**Claude Code / Claude Desktop Code:**
 
-**2. Start a new local chat and run Setup.** Choose the skill for your app:
+On Claude Code **2.1.292+**, the officially documented shortcut is:
 
-| App         | Setup                  | Create                  |
-| ----------- | ---------------------- | ----------------------- |
-| Claude Code | `/dreaming-lens:setup` | `/dreaming-lens:create` |
-| Codex       | `$dreaming-lens:setup` | `$dreaming-lens:create` |
+```sh
+claude plugin install dreaming-lens --marketplace gateway/dreaming-lens --scope user
+```
+
+On older clients, use the tested two-step path, then verify the list:
+
+```sh
+claude plugin marketplace add gateway/dreaming-lens --scope user
+claude plugin install dreaming-lens@dreaming-lens --scope user
+claude plugin list --json
+```
+
+Look for enabled `dreaming-lens@dreaming-lens`. If disabled, run
+`claude plugin enable dreaming-lens@dreaming-lens --scope user`.
+[Desktop alternative and verification](packaging/claude/README.md#install).
+If an update says “already latest” but Prompt is missing, use the
+[data-preserving reinstall](packaging/claude/README.md#update-or-remove).
+
+**Codex CLI / desktop:**
+
+```sh
+codex plugin marketplace add gateway/dreaming-lens --json
+codex plugin add dreaming-lens@dreaming-lens --json
+codex plugin list --json
+```
+
+Look for installed, enabled `dreaming-lens@dreaming-lens`. If your CLI lacks
+`plugin add`, use **Plugins** in the app or `/plugins` in the local terminal UI
+and install Dreaming Lens from the added marketplace.
+[Refresh and verification](packaging/codex/README.md#install). This is a repository
+marketplace, separate from the public Plugins Directory.
+
+**Hermes CLI / Desktop native preview:** the public `0.3.0-dev.13` package is pinned
+below. It includes Prompt, Setup, Create and current profile handling. SDK admission
+and live Desktop acceptance remain open. Use only for supervised preview evaluation.
+
+```sh
+hermes plugins install 'https://github.com/gateway/dreaming-lens.git#plugins/dreaming-lens' --ref a9c4a227d56732ec89cce8386f4289329448d956 --no-enable
+```
+
+In the interactive installer, **Enter** skips the key, then **No** defers settings.
+Review the dependency plan, then in the same intended profile run:
+
+```sh
+hermes plugins list
+hermes plugins enable dreaming-lens
+hermes plugins config dreaming-lens
+```
+
+After a timeout, check for the disabled copy before retrying. No unattended install
+guarantee is made. Use the masked dedicated key field, then prepare → Cancel
+without spending. Follow the [native guide](packaging/hermes_catalog/README.md#install-and-configure-once)
+for recovery, key removal and local-session limits. This exact public SHA selects
+the native `dev.13` package; neither `main` nor a catalog short name selects it.
+The remaining steps here apply to Claude Code and Codex.
+
+**2. Start a new local chat and choose a skill.**
+
+| App         | Prompt                  | Setup                  | Create                  |
+| ----------- | ----------------------- | ---------------------- | ----------------------- |
+| Claude Code | `/dreaming-lens:prompt` | `/dreaming-lens:setup` | `/dreaming-lens:create` |
+| Codex       | `$dreaming-lens:prompt` | `$dreaming-lens:setup` | `$dreaming-lens:create` |
+
+**For text only**, try Prompt with “Draft a poster prompt for a midnight
+greenhouse concert.” Skip Setup. Prompt needs no OpenAI API key and makes no
+image API call. Host chat charges may apply.
+
+**To generate an image**, run Setup first. Create requires a separate image
+request and an [OpenAI API key](https://platform.openai.com/api-keys).
+OpenAI bills image generation separately from your host subscription.
 
 Ask: “Set up Dreaming Lens and give me the private key step.” Setup automatically
 prepares what Dreaming Lens needs in its own private folder. No separate Python
@@ -159,18 +221,19 @@ See the [Claude](packaging/claude/README.md) and [Codex](packaging/codex/README.
 
 ## Hermes packages
 
-The [portable Hermes package](packaging/hermes/README.md) uses the standalone
-runtime and terminal key setup. The separate [native Hermes development
-preview](packaging/hermes_catalog/README.md), version `0.3.0-dev.12`, uses
-profile-owned settings and per-request approval. Neither is a Marketplace
-admission claim. Maintainers build native source with
+The current [native Hermes development preview](packaging/hermes_catalog/README.md),
+`0.3.0-dev.13`, uses profile-owned settings and per-request approval. Install it
+from the exact public Git SHA above. The historical
+[portable Hermes package](packaging/hermes/README.md) uses the standalone runtime
+and terminal key setup. Neither is a Marketplace admission claim.
+Maintainers build native source with
 `make hermes-catalog-plugin`; use a separate project QA environment, never the
 Hermes interpreter. A separate Hermes profile isolates configuration and data,
 not Python packages. See the native guide for dependency bounds and the Rule 9
 host-API limitations; real-host rendering, delivery and paid acceptance remain
 unverified.
 
-**Dreaming Lens v0.2.1** · [MIT License](LICENSE) · © 2026 Dreaming Computers
+**Dreaming Lens v0.2.2** · [MIT License](LICENSE) · © 2026 Dreaming Computers
 
 [DreamingComputers.com](https://DreamingComputers.com) ·
 [@dreamingcomputers](https://www.instagram.com/dreamingcomputers/) ·

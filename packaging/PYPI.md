@@ -9,7 +9,7 @@ credits, including Anthropic billing, are separate.
 The Python import is `openai_tools`; the command is `dreaming-lens` (`openai-tools` remains a compatible alias). Run
 `openai-tools --help` for commands. API requests may incur provider charges.
 
-Dreaming Lens v0.2.1 is published by Dreaming Computers under the
+Dreaming Lens v0.2.2 is published by Dreaming Computers under the
 [MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE),
 copyright 2026 Dreaming Computers.
 [Source and releases](https://github.com/gateway/dreaming-lens).

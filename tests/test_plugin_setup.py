@@ -22,7 +22,7 @@ sys.dont_write_bytecode = previous_bytecode
 
 def write_bundle(runtime, content=b"offline wheel fixture"):
     runtime.mkdir(exist_ok=True)
-    wheel = runtime / "openai_tools_images-0.2.1-py3-none-any.whl"
+    wheel = runtime / "openai_tools_images-0.2.2-py3-none-any.whl"
     wheel.write_bytes(content)
     (runtime / "requirements.txt").write_text("offline-fixture==1\n")
     files = {p.name: setup.checksum(p) for p in (wheel, runtime / "requirements.txt")}

@@ -13,16 +13,24 @@ PNG, JPEG, WebP, SVG or GIF. Published by **Dreaming Computers**.
 ## Install
 
 Use Codex locally on your computer. With the Codex command available, run these
-once in your local terminal:
+once in your local terminal (POSIX or PowerShell):
 
 ```sh
 codex plugin marketplace add gateway/dreaming-lens --json
 codex plugin add dreaming-lens@dreaming-lens --json
+codex plugin list --json
 ```
 
-Then open **Plugins** in the desktop app and look for **Dreaming Lens** in your
-local marketplace. If it offers a plus button, select it. Start a new local Codex
-chat and choose `$dreaming-lens:setup`.
+Verify `dreaming-lens@dreaming-lens` is installed and enabled in the list.
+Then start a new local Codex chat and choose `$dreaming-lens:prompt` for text
+only, or `$dreaming-lens:setup` to prepare the image runtime. Look for Prompt,
+Setup and Create in the skill picker.
+
+If your CLI lacks `plugin add`, add the marketplace with the first command, then
+open **Plugins** in the desktop app or run `codex` and use `/plugins`. Find
+**Dreaming Lens** in the added marketplace and select its install/enable control.
+If `codex` or marketplace commands are unavailable, update through the supported
+Codex installer. No separate Python installation fixes a missing host command.
 
 The GitHub repository is a **marketplace source**, not an archive upload or a listing
 in the public Plugins Directory. OpenAI documents repository marketplace setup
@@ -121,7 +129,20 @@ codex plugin marketplace remove dreaming-lens --json
 ```
 
 Your external runtime, stored key, artwork and history remain. Their removal is a
-separate deliberate action after workers finish.
+separate deliberate action after workers finish. Removing the plugin or marketplace
+does not remove the OpenAI key. Use the resolved launcher from Setup with
+`dreaming-lens keys remove` for the selected store; remove any secure-launcher
+environment override separately. Switching stores preserves the other store's key.
+
+Before updating, finish running jobs and record the installed version and trusted
+marketplace revision. Keep originals and history outside the plugin cache.
+For rollback, remove the plugin and its marketplace registration, then re-add the
+previously reviewed revision with
+`codex plugin marketplace add gateway/dreaming-lens --ref COMMIT --json`
+(replace `COMMIT` with its full public commit SHA), and add the plugin again.
+A plugin rollback does not downgrade the external runtime or merge histories;
+keep the working launcher and ask Setup to check compatibility before image work.
+Never use rollback to retry a request with an unknown provider outcome.
 
 [Creative briefs and controls](https://github.com/gateway/dreaming-lens#readme) ·
 [MIT License](https://github.com/gateway/dreaming-lens/blob/main/LICENSE) · © 2026 Dreaming Computers

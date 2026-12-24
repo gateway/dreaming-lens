@@ -1,7 +1,7 @@
 {
   "files": {
-    "openai_tools_images-0.2.1-py3-none-any.whl": "518e237eed804f2dfc9f5fe2e194396a337e32ab06650f6313eb4bd3f48f1e6c",
+    "openai_tools_images-0.2.2-py3-none-any.whl": "381763dc0538d3c27052fd76852d58b369bfb30bf3d81d7dd84f1f608af1a136",
     "requirements.txt": "a7013c80daa86cca1bb973222d4c0d177ae269c36eb64db3b2e67f5ad0077d27"
   },
-  "identity": "60c5b1d7582da5264714012b7235ddcc106a7d22212842cc0c7b33ab2b639ecc"
+  "identity": "f96c1e6f5ab2682b90760e845d272dd4b4fa61a369c390d0dbe8a1f91e4598bf"
 }

@@ -15,7 +15,7 @@ register Hermes's native `image_generate` provider; ask for Dreaming Lens Create
 The package's `plugin.json` display version is `0.2.0-hermes.3`, matching that
 preview tag without the `v` prefix. The shared
 runtime/CLI `dreaming-lens --version` and Codex/Claude manifests are now
-`0.2.1`; the portable transfer preview retains its separate historical tag.
+`0.2.2`; the portable transfer preview retains its separate historical tag.
 Keep the ZIP's SHA256 too: a version does not establish byte identity.
 
 Historical previews `v0.2.0-hermes.1` and `v0.2.0-hermes.2` displayed the same

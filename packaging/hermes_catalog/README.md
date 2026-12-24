@@ -10,39 +10,73 @@ Create an image, then revise its original in the same local Hermes session.
 Dreaming Lens by [Dreaming Computers](https://DreamingComputers.com) uses your
 dedicated OpenAI API key. You review each image request before spending.
 
-Native development preview `0.3.0-dev.12`; catalog admission and real-host
-acceptance remain open. Start with install, configure once, prepare, then cancel
-to exercise the local workflow before approving any paid request.
+Native development preview `0.3.0-dev.13` includes Prompt, Create, Setup and current
+profile handling. Catalog admission and real-host acceptance remain open. Start
+with install, configure once, prepare, then cancel before approving any paid request.
 
 ## Install and configure once
 
-Install the reviewed native source package through your Hermes version's plugin
-controls. Review its declarations before enabling `dreaming-lens`. Before
-retrying an install, run `hermes plugins list` and check for an existing disabled
-copy; verify its source and version before configuring or enabling it. Preserve
-its data and follow the update guidance below when replacing a package.
+For supervised evaluation of **`0.3.0-dev.13`**, copy its full 40-character public
+Git commit SHA from the [release notes](https://github.com/gateway/dreaming-lens/releases).
+Replace `FULL_DEV13_PUBLIC_SHA` below with that exact SHA before running the command
+in a local terminal (POSIX or PowerShell) with your intended Hermes profile selected.
+Do not use a private development SHA or the placeholder literally:
 
-You may skip credential entry during installation and configure afterward. On
-the externally tested installer, press **Enter** at the key prompt, then **No**
-when asked whether to configure now. Prompts can vary by host version; this is
-not a local installer acceptance claim. Never paste a key into chat to bypass
-an installer prompt. Repeat installation and configuration for each intended
-Hermes profile.
+```sh
+hermes plugins install 'https://github.com/gateway/dreaming-lens.git#plugins/dreaming-lens' --ref FULL_DEV13_PUBLIC_SHA --no-enable
+```
+
+Review Hermes's dependency consent/plan; the host may download its managed Python
+and packages on first use. No manual Python setup is needed. Stop if the plan
+would replace incompatible host packages. In the interactive installer, press
+**Enter** at the key prompt, then **No** at `Edit these now? [y/N]:` to defer
+configuration. The disabled copy is intentional. Next, in the same profile:
+
+```sh
+hermes plugins list
+hermes plugins enable dreaming-lens
+hermes plugins config dreaming-lens
+```
+
+Verify the list identifies the expected `dreaming-lens` source/version before
+enabling. Check that `/lens`, four declared tools, Prompt, Setup and Create are
+discovered after a fresh local session or supported host reload.
+Ask for **Dreaming Lens Prompt** for text only; it needs no key
+and makes no image API request. Host chat usage may still be billed.
+
+If installation times out, run `hermes plugins list` before retrying: it may have
+left a disabled copy. Verify that copy's source/version, then enable and configure
+it rather than blindly reinstalling. If its identity is wrong or incomplete, keep
+it disabled and use the reviewed replacement procedure below. `--yes-deps` and
+`--no-enable` do not establish unattended credential-prompt behavior. No unattended
+install guarantee is made. The interactive Enter/No flow was externally tested
+on Windows 11 with Hermes 1.0.7; it is not proof for every OS or current SDK host.
+Repeat installation, enablement and configuration for each intended profile.
+
+The exact Git subdirectory is required. The repository's `main` tree and portable
+package are not this native source package. `hermes plugins install dreaming-lens`
+is reserved for a future merged catalog entry. The release-note SHA selects the
+reviewed native `dev.13` package. Keep its source receipt and public SHA for updates
+or rollback; a version alone does not establish byte identity.
 
 Use an authenticated local gateway session with one attached viewer. Hosted,
 remote and background sessions are unavailable. Each profile owns its key and
 private storage; image API billing is separate from Hermes, Codex and ChatGPT
 subscriptions. Preparation checks storage without reading a key or using network.
 
-In the active profile, open **Settings → Plugins → Dreaming Lens → OpenAI API
-key**. Enter a dedicated OpenAI project key in the masked field. The local
-terminal command `hermes plugins config dreaming-lens` opens the same editor.
-Never enter a key in chat, tool arguments or normal settings. Blank fields
-preserve an existing key. For an unmanaged active profile, remove this dedicated
+In the active profile, `hermes plugins config dreaming-lens` opens Hermes's masked
+**OpenAI API key** field. Enter a dedicated OpenAI project key there. Desktop
+Plugins/settings navigation depends on the build; its full save, replace, remove
+and gateway-refresh workflow remains unverified. Use supported host controls.
+Never enter a key in chat, tool/shell arguments or normal settings. Reopen the masked
+editor to replace the key; a blank field preserves an existing key. For an unmanaged active profile, remove this dedicated
 key with `hermes config unset DREAMING_LENS_OPENAI_API_KEY`; host-managed
 credentials require the host's credential controls. Hermes owns the profile's
 `.env` and may remove mirrors of the same key value, so use a dedicated key.
-Never edit or print that file through the agent. Live gateway refresh after
+Never edit or print that file through the agent. Confirm presence only through
+host controls, never by displaying the value. After replacement/removal, restart
+or refresh through supported host controls and check the selected profile again.
+Live gateway refresh after
 removal is unverified; removal blocks future use once the host scope reflects
 it and does not delete images, receipts or provider charges.
 Dreaming Lens reads only `DREAMING_LENS_OPENAI_API_KEY` from that profile's
@@ -58,7 +92,7 @@ credit balance. Neither setup nor this check authorizes an image request.
 
 ## Create, approve and recover
 
-1. Ask: “Use Dreaming Lens Create to prepare an image. No paid call yet.” Include
+1. Ask: “Prepare a widescreen cinematic PNG, high quality. Don't spend yet.” Include
    your prompt, model and desired shape or size. The agent prepares a private
    offline preview with resolved settings and a request ID. No key is read and
    no network request is made. Repeating that request ID with identical content
@@ -225,7 +259,7 @@ future approved requests. Reset, a new agent session and compression that rotate
 the ID lose access to earlier requests. There is no automatic ownership transfer.
 Do not resubmit uncertain work; inspect provider billing separately.
 
-## Compatibility, updates and verification
+## Compatibility and dependencies
 
 This native package reuses the compatible OpenAI SDK and Pillow in Hermes's
 Python environment. It has no bootstrap, downloader, bundled wheel, executable,
@@ -264,7 +298,8 @@ interpreter and output defaults to `dist/hermes-catalog/plugins/dreaming-lens`.
 Building copies reviewed source only and does not install dependencies. Developer
 QA uses the project's separate locked environment; it is not installed into Hermes.
 
-The manifest's Hermes floor `>=1.0.4` is provisional, not a tested support range.
+The manifest's Hermes floor `>=1.0.4` is provisional legacy metadata, not a tested
+support range or a verified SDK-capable minimum.
 Offline fixtures exercise registrations, approval, real SDK JSON/multipart
 serialization, original → reference editing and recovery. These checks do not
 establish full Desktop acceptance: settings UI, native Windows/macOS/Linux host
@@ -274,12 +309,43 @@ before release. On Windows, use a supported local backend; Git Bash does not
 establish native Windows acceptance. Hosted and remote backends are unavailable
 through this preview.
 
+## Updates, removal and version compatibility
+
 Keep the reviewed source receipt with each package. It binds exact files,
 plugin/library versions, capability profile, Python/dependency requirements and
 runtime identity. Compare the whole payload to a trusted build; an editable
 receipt is not a signature or runtime integrity enforcement. Do not replace an
 active plugin in the middle of a request. Preserve its private state when
 upgrading or rolling back, then inspect existing IDs rather than resubmitting.
+
+Before changing versions, finish requests, disable the plugin and preserve a
+private backup of its host-owned data outside the plugin directory:
+
+```sh
+hermes plugins disable dreaming-lens
+```
+
+A pinned Git install stays on its exact commit; `hermes plugins update dreaming-lens`
+does not select a new preview for you. To replace it, review a complete native
+package at a new public SHA and repeat the same subdirectory install command with
+that SHA and `--force --no-enable`, then list, explicitly enable and reload through
+host controls. For rollback use the previously recorded reviewed public SHA in
+that same procedure. Keep the journal/originals; rolling back code does not reverse
+provider charges, transfer ownership or restore access to incompatible records.
+Do not pass a private development SHA to a public installation command.
+
+To remove the plugin after requests finish:
+
+```sh
+hermes plugins disable dreaming-lens
+hermes plugins remove dreaming-lens
+```
+
+Plugin removal is separate from dedicated key removal through the host controls
+above. Preserve private originals, journal and receipts for reconciliation; removal
+does not cancel an already dispatched request or erase provider charges. Do not
+delete the profile as an uninstall shortcut.
+
 Version `dev.10` retains the `requests-v8` journal and uses a stronger owner
 identity. Records created by `dev.8`/`dev.9` remain intact but cannot be adopted:
 the old route/chat binding cannot prove the current agent session. Reusing an old
@@ -289,16 +355,33 @@ reconciliation; this preview offers no migration or transfer command. Version
 `dev.7` has no image journal support and cannot resume those requests. Downgrading
 is never a retry path. Earlier released packages remain distinct.
 
-Catalog admission under Rule 9 is blocked on supported public host APIs. Hermes 1.0.4 has
-no supported no-fallback session identity, interruption or artifact-permission
-facade covering both tools and slash commands. The preview retains its existing
-private guards rather than substituting client labels or ambient environment
-values. Viewer count restricts exposure; viewer metadata cannot authenticate a
-person or prove continuity when one connection replaces another. A host that
-changes agent authority without changing the bound identity cannot be
-distinguished here. These boundaries require upstream support and real-host
-acceptance; the manifest floor does not claim that proof. A clean exact public
-pin and real-host acceptance are still open. Public submission, installation on a
-test host and paid image acceptance each require their own authorization. Contact
+## Catalog admission
+
+New catalog listings require the public Python SDK and an SDK-capable validator:
+`hermes plugins validate PATH --require-sdk`, followed by the exact-pin
+dependency/catalog checks in the
+[submission guide](https://hermesagent.com/docs/developer-guide/plugins/catalog-submission).
+This preview uses legacy native registration and private host guards; it is not
+an SDK migration or a catalog-ready manifest. Earlier 15/15 validator results do
+not establish current SDK admission. Keep submission on hold until public APIs
+cover the existing authority checks, the supported Hermes floor is verified and
+real-host acceptance is recorded.
+
+The reviewed [public Python SDK](https://hermesagent.com/docs/developer-guide/plugins/sdk-guide)
+does not yet cover all existing controls: a common immutable profile/session/route/
+canonical-chat identity for tools and commands; live local-viewer and delegated,
+fork or automated provenance; command interruption; strict profile-bound secret
+reads without ambient fallback; and artifact/host-file policy authority. Declared
+SDK secret reads do use Hermes credentials, but that alone does not prove the
+stronger profile-only contract. A safe migration needs these supported APIs
+through host isolation too. No released SDK-capable minimum is verified.
+
+The preview retains its existing private guards. Viewer count restricts exposure;
+viewer metadata cannot authenticate a person or prove continuity when one
+connection replaces another. A host that changes agent authority without changing
+the bound identity cannot be distinguished here. These boundaries need upstream
+support and real-host acceptance; the manifest floor does not claim that proof.
+The release notes identify the exact public pin; real-host acceptance remains
+open. Catalog submission and paid image acceptance require separate authorization. Contact
 [info@DreamingComputers.com](mailto:info@DreamingComputers.com) or
 [@dreamingcomputers](https://x.com/dreamingcomputers).

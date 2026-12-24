@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "openai-tools-images"
-version = "0.2.1"
+version = "0.2.2"
 description = "Dreaming Lens: direct OpenAI image workflows for Python and coding agents"
 authors = [{ name = "Dreaming Computers", email = "info@DreamingComputers.com" }]
 readme = "packaging/PYPI.md"

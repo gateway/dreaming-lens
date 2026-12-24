@@ -7,12 +7,13 @@ Start with install, configure once, prepare and cancel. Use the reviewed native
 source package in Hermes plugin controls. Before retrying installation, run
 `hermes plugins list` and check for an existing disabled copy. Verify its source/version before enabling
 it; preserve its data.
+Use `hermes plugins enable dreaming-lens` explicitly after reviewing that copy.
 On the externally tested installer, Enter skips the key prompt, then No defers
 configuration. Prompts can vary; local installer acceptance remains unverified.
 
-Configure the active Hermes profile using Settings → Plugins → Dreaming Lens →
-OpenAI API key. The field is masked. In a local terminal, use
-`hermes plugins config dreaming-lens` for the same masked editor. The operator
+In a local terminal, use `hermes plugins config dreaming-lens` for the active
+profile's masked OpenAI API key editor. Desktop navigation and end-to-end refresh
+depend on the build and remain unverified; use supported host plugin controls. The operator
 enters the dedicated key there; never ask for a key in chat or a tool argument.
 Blank preserves an existing key. For an unmanaged active profile, remove the
 dedicated key with `hermes config unset DREAMING_LENS_OPENAI_API_KEY`; use host
@@ -63,7 +64,7 @@ For image generation and editing, only
 a fresh same-session `/lens approve ID` choice permits one billed request. Saving
 a key or completing discovery never authorizes spending.
 
-This is native development preview `0.3.0-dev.12`, not a catalog release or a
+This is native development preview `0.3.0-dev.13`, not a catalog release or a
 verified OS/host support claim. Do not direct users to an older portable preview
 as if it were this package. Each intended profile needs deliberate installation,
 enablement and configuration. Sessions in one profile share its key/billing;

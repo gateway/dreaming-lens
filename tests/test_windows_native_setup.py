@@ -120,7 +120,7 @@ def native(tmp_path):
     script.write_text(text, encoding="utf-8-sig")
     runtime = plugin / "runtime"
     runtime.mkdir()
-    wheel = runtime / "openai_tools_images-0.2.1-py3-none-any.whl"
+    wheel = runtime / "openai_tools_images-0.2.2-py3-none-any.whl"
     wheel.write_bytes(b"offline fixture wheel; not installed")
     (runtime / "requirements.txt").write_bytes(b"offline-fixture==1\n")
     files = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in runtime.iterdir()}
